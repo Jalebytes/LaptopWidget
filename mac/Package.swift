@@ -9,7 +9,7 @@ let package = Package(
         .executableTarget(
             name: "LaptopWidget",
             path: "Sources/LaptopWidget",
-            linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("AppKit"), .linkedFramework("SwiftUI"), .linkedFramework("CoreLocation"), .linkedFramework("ServiceManagement")]
+            linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("AppKit"), .linkedFramework("SwiftUI"), .linkedFramework("CoreLocation"), .linkedFramework("ServiceManagement"), .linkedFramework("CoreWLAN")]
         )
     ]
 )

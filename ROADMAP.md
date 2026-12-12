@@ -34,6 +34,8 @@ Release and security
 
 Monitoring
 - Per-drive disk speeds, including external drives.
+- An optional, on-demand internet speed test (sends test data to a third-party server, so only when you ask).
+- Wi-Fi download/upload lines on the chart.
 - GPU temperature and load.
 - Fan information where laptops expose it (most don't).
 - AMD throttling detection.

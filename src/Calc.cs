@@ -45,6 +45,45 @@ namespace LaptopWidget
             return Math.Max(1, (int)Math.Round((flowWidth + 8) / itemWidth));
         }
 
+        /// bytes moved in an interval -> megabits per second (network speeds are quoted in bits: 1 Mbps = 1,000,000 bit/s).
+        /// Negative (a counter reset) or a zero-length interval reads as no data.
+        public static double? BytesToMbps(long bytes, double seconds)
+        {
+            if (seconds <= 0 || double.IsNaN(seconds) || bytes < 0) return null;
+            return bytes * 8 / seconds / 1e6;
+        }
+
+        /// network speed text: "0" idle, one decimal below 10 Mbps, whole numbers above
+        public static string Mbps(double v)
+        {
+            if (double.IsNaN(v) || v <= 0) return "0";
+            return v < 10 ? v.ToString("0.0", Inv) : v.ToString("0", Inv);
+        }
+
+        /// Windows' DOT11_PHY_TYPE -> the Wi-Fi generation people know ("Wi-Fi 6"), or null when it isn't one of them
+        public static string WifiGeneration(int phyType)
+        {
+            switch (phyType)
+            {
+                case 7: return "Wi-Fi 4";   // 802.11n (HT)
+                case 8: return "Wi-Fi 5";   // 802.11ac (VHT)
+                case 10: return "Wi-Fi 6";  // 802.11ax (HE)
+                case 11: return "Wi-Fi 7";  // 802.11be (EHT)
+                case 4: return "802.11a"; case 5: return "802.11b"; case 6: return "802.11g";
+            }
+            return null;
+        }
+
+        /// signal quality 0-100 % -> 0-4 bars
+        public static int SignalBars(int quality)
+        {
+            if (quality <= 0) return 0;
+            if (quality >= 80) return 4;
+            if (quality >= 55) return 3;
+            if (quality >= 30) return 2;
+            return 1;
+        }
+
         /// cards this wide show their details automatically
         public static bool ShouldUnfold(double cardWidth) { return cardWidth >= Settings.UnfoldWidth; }
     }

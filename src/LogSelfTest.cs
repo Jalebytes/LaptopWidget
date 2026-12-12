@@ -60,7 +60,9 @@ namespace LaptopWidget
                 bool ordered = true;
                 for (int i = 2; i <= rows; i += 997) if (string.CompareOrdinal(l24[i].Substring(0, 19), l24[i - 1].Substring(0, 19)) < 0) ordered = false;
                 check(ordered, "rows in time order");
-                check(l24[rows].EndsWith(",\"Windows Update 18.2%, Delivery Optimization 6.1%\",12.50,3.25"), "svchost services and disk speed columns written");
+                check(l24[rows].Contains(",\"Windows Update 18.2%, Delivery Optimization 6.1%\",12.50,3.25,"), "svchost services and disk speed columns written");
+                check(l24[rows].EndsWith(",146,173,130,78,9.14,0.21"), "Wi-Fi columns written (link, receive/send link, signal, live down/up)");
+                check(!l24[rows].Contains("HomeNet"), "the Wi-Fi name is never logged");
                 log.Dispose();
 
                 // 3. restart: continues, still 24 h
@@ -88,7 +90,9 @@ namespace LaptopWidget
         {
             return new Snapshot
             {
-                Time = t, DiskReadMBs = 12.5, DiskWriteMBs = 3.25, RawCores = new[] { 50.0, 52.0, 51.0, 53.0 }, CpuLoad = 40, BatteryOk = true, Percent = 80, Voltage = 7.6,
+                Time = t, DiskReadMBs = 12.5, DiskWriteMBs = 3.25,
+                Wifi = new WifiInfo { HasAdapter = true, Connected = true, Name = "HomeNet", LinkMbps = 146, LinkRxMbps = 173, LinkTxMbps = 130, Signal = 78, DownMbps = 9.14, UpMbps = 0.21 },
+                RawCores = new[] { 50.0, 52.0, 51.0, 53.0 }, CpuLoad = 40, BatteryOk = true, Percent = 80, Voltage = 7.6,
                 Charging = true, ChargeA = 1.9, ChargeW = 14.8, RamTotalGB = 12, RamUsedGB = 9, DiskTotalGB = 475, DiskUsedGB = 240,
                 TopCpu = new[] { new AppCpu { Name = "svchost", Count = 90, Percent = 24.3, Detail = "Windows Update 18.2%, Delivery Optimization 6.1%" } }
             };

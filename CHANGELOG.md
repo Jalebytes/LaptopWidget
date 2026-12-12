@@ -16,6 +16,8 @@ First public beta.
 - SSD temperature, slow-down limit and wear (Windows, administrator); NAND/SMC sensors (macOS).
 - Live disk read/write speed (Windows: the system disk; macOS: all disks combined), with "0" when idle.
 - RAM, top memory apps, storage use; local outdoor temperature and humidity (optional).
+- Wi-Fi card: network name, connection speed and signal; unfolded, live download and upload speed (Mbps), receive/send
+  link speeds, generation and channel. No test traffic; the name is never logged.
 
 ### Interface
 - 5-minute chart with hover values, separate disk-speed scale, and clickable legend to hide/show each line.

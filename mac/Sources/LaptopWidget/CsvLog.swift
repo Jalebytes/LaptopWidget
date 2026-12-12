@@ -44,7 +44,9 @@ final class CsvLog {
                  "battery_temp_c", "battery_pct", "power_state", "battery_v", "battery_a", "battery_w",
                  "disk_temp_c", "ram_used_gb", "ram_total_gb", "storage_used_gb", "storage_total_gb",
                  "top_cpu_app", "top_cpu_pct", "outdoor_temp_c", "outdoor_humidity_pct",
-                 "disk_read_mbs", "disk_write_mbs"]   // added later, at the end: older rows just leave them empty
+                 "disk_read_mbs", "disk_write_mbs",
+                 "wifi_link_mbps", "wifi_link_rx_mbps", "wifi_link_tx_mbps", "wifi_signal_pct", "wifi_down_mbps", "wifi_up_mbps"]
+        // (added later, at the end: older rows just leave them empty; never the Wi-Fi name)
         return cols.joined(separator: ",")
     }()
 
@@ -186,6 +188,9 @@ final class CsvLog {
                 n(s.rawDisk), n(s.ramUsedGB, 2), n(s.ramTotalGB, 2), n(s.diskUsedGB, 1), n(s.diskTotalGB, 1),
                 q(s.topCpu.first?.name), n(s.topCpu.first?.percent), n(w?.temp), n(w?.humidity, 0),
                 n(s.diskReadMBs, 2), n(s.diskWriteMBs, 2)]
+        let wf = s.wifi.connected ? s.wifi : nil
+        // macOS reports one link rate (transmit); the receive column stays empty
+        row += [n(wf?.linkMbps, 0), "", n(wf?.linkMbps, 0), wf?.signal.map { String($0) } ?? "", n(wf?.downMbps, 2), n(wf?.upMbps, 2)]
         pending += row.joined(separator: ",") + "\n"
         if !parts.isEmpty { parts[parts.count - 1].rows += 1 }
         if now.timeIntervalSince(lastFlush) >= 10 { flush(); lastFlush = now }   // write to disk every 10 s

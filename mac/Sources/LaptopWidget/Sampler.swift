@@ -27,6 +27,8 @@ final class Sampler: ObservableObject {
     private var lastDiskSensors: [CoreTemp] = []
     private var demoDisk = 44.0
     private let diskIO = DiskIO()
+    private let wifiReader = WifiReader()
+    private var demoNet = 5.0
     private var readBucket: [Double] = [], writeBucket: [Double] = []
     private var lastRead: Double?, lastWrite: Double?
     private var demoIo = 20.0
@@ -127,6 +129,13 @@ final class Sampler: ObservableObject {
         } else { io = diskIO.sample() }
         if let io = io { readBucket.append(io.read); writeBucket.append(io.write) }
         s.diskReadMBs = io?.read; s.diskWriteMBs = io?.write
+        // Wi-Fi
+        if demo {
+            demoNet = max(0, min(80, demoNet + (Double.random(in: 0...1) - 0.5) * 8))
+            s.wifi = WifiInfo(hasAdapter: true, connected: true, name: "Demo network", linkMbps: 866, signal: 72, rssi: -64,
+                              generation: "Wi-Fi 5", channel: 36, interfaceName: "en0",
+                              downMbps: demoNet * Double.random(in: 0.5...1.5), upMbps: demoNet * 0.15 * Double.random(in: 0...1))
+        } else { s.wifi = wifiReader.read() }
         s.rawCores = sensors
         s.rawCpu = sensors.isEmpty ? nil : Sampler.median(sensors.map { $0.1 })
         s.rawDisk = diskNow

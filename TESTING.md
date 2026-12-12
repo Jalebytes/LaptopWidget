@@ -67,6 +67,13 @@ Mark each item Working / Not working / Incorrect reading / Not available / Not t
     example "0 C:"); copying to a USB drive or second disk should *not* show there. macOS shows all disks combined.
     Tell us if that's confusing or wrong.
 
+### Wi-Fi
+- **Wi-Fi card**: is the network name right? (On Windows 11 24H2+ and macOS 14+, the name and some details need
+  Location allowed; tell us what you see either way.) Is the connection speed plausible (compare with Windows'
+  Settings > Network > Wi-Fi > Properties, or the Mac's Option-click on the Wi-Fi icon)?
+- Unfold it and start a large download or a video call: do the **download / upload** figures follow Task Manager's
+  Performance > Wi-Fi graph (or Activity Monitor's Network tab)? They should drop to about 0 when idle.
+
 ### Chart and log
 13. **Historical graph**: lines appear after about 5 seconds and fill 5 minutes; hovering shows values; clicking a
     legend entry hides and shows that line.

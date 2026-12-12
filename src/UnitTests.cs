@@ -30,6 +30,18 @@ namespace LaptopWidget
                 check(Calc.NiceMax(0) == 5 && Calc.NiceMax(5) == 5 && Calc.NiceMax(5.1) == 10 && Calc.NiceMax(180) == 200 && Calc.NiceMax(1e9) == 10000,
                       "chart scale rounds up to 5 / 10 / 20 / 50 / 100 / 200 ... MB/s");
 
+                // ---- Wi-Fi speeds
+                check(Calc.BytesToMbps(125000, 1) == 1, "125,000 bytes in 1 s = 1 Mbps (bits, like internet speeds)");
+                check(Calc.BytesToMbps(2500000, 2) == 10, "2.5 MB in 2 s = 10 Mbps");
+                check(Calc.BytesToMbps(0, 1) == 0, "no traffic = 0 Mbps");
+                check(Calc.BytesToMbps(-100, 1) == null && Calc.BytesToMbps(100, 0) == null, "counter reset or zero interval: no reading, not a negative speed");
+                check(Calc.Mbps(0) == "0" && Calc.Mbps(0.21) == "0.2" && Calc.Mbps(146.4) == "146", "Mbps text: 0 / 0.2 / 146");
+                check(Calc.WifiGeneration(10) == "Wi-Fi 6" && Calc.WifiGeneration(8) == "Wi-Fi 5" && Calc.WifiGeneration(7) == "Wi-Fi 4" && Calc.WifiGeneration(11) == "Wi-Fi 7",
+                      "Wi-Fi generation names");
+                check(Calc.WifiGeneration(0) == null && Calc.WifiGeneration(99) == null, "unknown radio type: no generation shown");
+                check(Calc.SignalBars(0) == 0 && Calc.SignalBars(20) == 1 && Calc.SignalBars(50) == 2 && Calc.SignalBars(70) == 3 && Calc.SignalBars(95) == 4,
+                      "signal bars 0-4");
+
                 // ---- which disk is measured
                 check(Calc.PickDiskInstance(new[] { "0 C:", "1 D: E:", "_Total" }, "C:") == "0 C:", "system disk picked by its drive letter");
                 check(Calc.PickDiskInstance(new[] { "0 D:", "1 C: E:", "_Total" }, "c:") == "1 C: E:", "drive letter matched on a disk with several volumes, any case");

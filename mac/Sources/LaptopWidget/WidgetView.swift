@@ -8,6 +8,7 @@ final class AppModel: ObservableObject {
     @Published var showTopCpu = false
     @Published var showBatDetail = false
     @Published var showDiskDetail = false
+    @Published var showWifiDetail = false
     @Published var blink = false
     @Published var twoColumns = false        // vertical layout: wrap into a second column when one would be taller than the screen
     @Published var horizontal = UserDefaults.standard.bool(forKey: "horizontalLayout") {   // cards side by side
@@ -46,7 +47,7 @@ final class AppModel: ObservableObject {
     func applyUnfold() {
         let wide = cardWidth >= AppModel.unfoldWidth
         if unfolded != wide && (unfolded != nil || wide) {
-            showCores = wide; showBatDetail = wide; showDiskDetail = wide; showTopApps = wide
+            showCores = wide; showBatDetail = wide; showDiskDetail = wide; showWifiDetail = wide; showTopApps = wide
         }
         unfolded = wide
     }
@@ -110,7 +111,7 @@ struct WidgetView: View {
     private var columnWidth: CGFloat { model.cardWidth }
     private func on(_ card: String) -> Bool { !model.hiddenCards.contains(card) }
     private func hasDisk(_ s: Snapshot) -> Bool { s.diskTemp != nil || s.diskReadMBs != nil }
-    static let cardNames: [(String, String)] = [("cpu", "CPU"), ("bat", "Battery"), ("disk", "Disk"), ("chart", "Chart"), ("mem", "Memory and storage")]
+    static let cardNames: [(String, String)] = [("cpu", "CPU"), ("bat", "Battery"), ("disk", "Disk"), ("wifi", "Wi-Fi"), ("chart", "Chart"), ("mem", "Memory and storage")]
 
     /// the cards in display order (those switched on that have something to show)
     private func cards(_ s: Snapshot) -> [AnyView] {
@@ -118,6 +119,7 @@ struct WidgetView: View {
         if on("cpu") { v.append(AnyView(cpuRow(s))) }
         if on("bat") && s.hasBattery { v.append(AnyView(batteryCard(s))) }
         if on("disk") && hasDisk(s) { v.append(AnyView(diskCard(s))) }
+        if on("wifi") && s.wifi.hasAdapter { v.append(AnyView(wifiCard(s))) }
         if on("chart") { v.append(AnyView(plotCard(s))) }
         if on("mem") { v.append(AnyView(memoryCard(s))) }
         return v
@@ -147,6 +149,7 @@ struct WidgetView: View {
                         if on("cpu") { cpuRow(s) }
                         if on("bat") && s.hasBattery { batteryCard(s) }
                         if on("disk") && hasDisk(s) { diskCard(s) }
+                        if on("wifi") && s.wifi.hasAdapter { wifiCard(s) }
                     }
                     .frame(width: columnWidth, alignment: .topLeading)
                     .background(GeometryReader { g in Color.clear.preference(key: ColAKey.self, value: g.size.height) })
@@ -440,6 +443,59 @@ struct WidgetView: View {
     }
 
     /// SSD temperature (hottest flash sensor); click for each sensor
+    private static let wifiColor = Color(red: 0x9F / 255.0, green: 0xA8 / 255.0, blue: 1.0)
+
+    /// Wi-Fi: name and connection speed; click for live download / upload and details
+    private func wifiCard(_ s: Snapshot) -> some View {
+        let w = s.wifi
+        let mbps: (Double) -> String = { v in v <= 0 ? "0" : String(format: v < 10 ? "%.1f" : "%.0f", v) }
+        return card {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Circle().fill(WidgetView.wifiColor).frame(width: 8, height: 8)
+                    Text("WI-FI").font(.system(size: 10, weight: .semibold)).opacity(0.75)
+                    Text(model.showWifiDetail ? "\u{25BE}" : "\u{25B8}").font(.system(size: 10)).opacity(0.55)
+                    Spacer()
+                    if w.connected, let l = w.linkMbps {
+                        Text(mbps(l)).font(.system(size: 17, weight: .semibold))
+                            .help("Connection speed: the rate your Mac and the router agreed on, the most this connection allows right now")
+                        Text("Mbps").font(.system(size: 10)).opacity(0.6)
+                    } else {
+                        Text(w.connected ? "--" : "off").font(.system(size: 17, weight: .semibold))
+                    }
+                }
+                HStack {
+                    Text(w.connected ? (w.name ?? "Wi-Fi network") : "not connected").font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                        .help(w.name == nil && w.connected ? "macOS shows the network name only to apps with Location permission" : "Wi-Fi network name")
+                    Spacer()
+                    if let q = w.signal {
+                        let bars = q >= 80 ? 4 : q >= 55 ? 3 : q >= 30 ? 2 : q > 0 ? 1 : 0
+                        Text(String(repeating: "\u{25AE}", count: bars) + String(repeating: "\u{25AF}", count: 4 - bars))
+                            .font(.system(size: 11)).opacity(0.85).help("Signal \(q)%")
+                    }
+                }
+                .padding(.leading, 14)
+                if model.showWifiDetail && w.connected {
+                    HStack {
+                        stat(w.downMbps.map { "\u{2193} " + mbps($0) } ?? "--", "download Mbps now").foregroundColor(WidgetView.wifiColor)
+                        stat(w.upMbps.map { "\u{2191} " + mbps($0) } ?? "--", "upload Mbps now").foregroundColor(WidgetView.wifiColor)
+                    }
+                    .padding(.leading, 14).padding(.top, 2)
+                    let parts = [w.signal.map { "signal \($0)%" }, w.generation, w.channel.map { "channel \($0)" }].compactMap { $0 }
+                    Text((["what this Mac is using now; not a speed test",
+                           w.linkMbps.map { "connection allows up to \(mbps($0)) Mbps" },
+                           parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} "),
+                           w.name == nil ? "macOS shows the network name only to apps with Location permission (turn on Outdoor weather, or allow Location in System Settings > Privacy & Security)" : nil,
+                           w.interfaceName] as [String?]).compactMap { $0 }.joined(separator: "\n"))
+                        .font(.system(size: 9)).opacity(0.6).fixedSize(horizontal: false, vertical: true).padding(.leading, 14)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { model.showWifiDetail.toggle() }
+        .help("Click to show / hide download and upload speeds")
+    }
+
     private func diskCard(_ s: Snapshot) -> some View {
         card {
             VStack(alignment: .leading, spacing: 3) {

@@ -45,7 +45,8 @@ namespace LaptopWidget
             "disk_temp_c", "ram_used_gb", "ram_total_gb", "storage_used_gb", "storage_total_gb",
             "top_cpu_app", "top_cpu_pct", "outdoor_temp_c", "outdoor_humidity_pct",
             // added later, always at the end, so older rows just leave them empty
-            "top_cpu_services", "disk_read_mbs", "disk_write_mbs" }));
+            "top_cpu_services", "disk_read_mbs", "disk_write_mbs",
+            "wifi_link_mbps", "wifi_link_rx_mbps", "wifi_link_tx_mbps", "wifi_signal_pct", "wifi_down_mbps", "wifi_up_mbps" }));   // never the Wi-Fi name
 
         public CsvLog() : this(null) { }
 
@@ -262,6 +263,13 @@ namespace LaptopWidget
                 cells.Add(Q(top != null ? top.Detail : null));   // svchost: the Windows services doing the work
                 cells.Add(N(s.DiskReadMBs, "0.00"));
                 cells.Add(N(s.DiskWriteMBs, "0.00"));
+                WifiInfo wf = s.Wifi != null && s.Wifi.Connected ? s.Wifi : null;
+                cells.Add(wf != null ? N(wf.LinkMbps, "0") : "");
+                cells.Add(wf != null ? N(wf.LinkRxMbps, "0") : "");
+                cells.Add(wf != null ? N(wf.LinkTxMbps, "0") : "");
+                cells.Add(wf != null && wf.Signal.HasValue ? wf.Signal.Value.ToString(Inv) : "");
+                cells.Add(wf != null ? N(wf.DownMbps, "0.00") : "");
+                cells.Add(wf != null ? N(wf.UpMbps, "0.00") : "");
                 try
                 {
                     _w.WriteLine(string.Join(",", cells));

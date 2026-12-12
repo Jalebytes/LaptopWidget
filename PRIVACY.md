@@ -30,6 +30,8 @@ One row per second (`last-24h.csv`, built from hourly part files in `logs/parts/
   (Windows) or thermal-pressure level and Low Power Mode (macOS);
 - battery temperature, charge %, charging state, voltage, current, power;
 - SSD temperature, **disk read and write speed** (MB/s) of the measured disk;
+- Wi-Fi connection speed, receive/send link speeds, signal %, and live download/upload speed (Mbps). **Not** the Wi-Fi
+  network name;
 - RAM used/total, system drive used/total;
 - **the name of the process using the most CPU** and its share (for example `chrome`, `Teams`), and on Windows,
   when that process is `svchost`, the names of the Windows services it was running (for example "Windows Update");
@@ -43,6 +45,14 @@ Process names can still reveal what you were doing and when. **Review a log befo
 never uploads them.
 
 On Windows the logs folder is inside Program Files, which **every account on the PC can read**. Uninstalling deletes it.
+
+## Wi-Fi
+
+The Wi-Fi card reads the connection from the operating system: network name, connection speed, signal, Wi-Fi generation,
+channel, and how much the laptop is downloading and uploading right now (from the adapter's byte counters). It sends
+and downloads **nothing** to measure this; it isn't a speed test. The network name is shown in the widget only, never
+logged. Windows 11 (24H2 and later) and macOS (14 and later) give apps the network name and some details only when
+Location is allowed; on Windows the widget then falls back to Windows' own name for the network.
 
 ## Network connections (outdoor weather only)
 

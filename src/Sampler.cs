@@ -77,6 +77,7 @@ namespace LaptopWidget
         public double? DiskReadMBs, DiskWriteMBs;   // system disk read / write speed this second (MB/s)
         public double? DiskReadAvg, DiskWriteAvg;   // average over the latest 5 s step
         public string DiskIoName;                   // which disk the speeds are for, e.g. "0 C:"
+        public WifiInfo Wifi;                       // Wi-Fi name, link speed, live download / upload (null: not read yet)
 
         // raw values of this 1-second sample (for the CSV log; the shown values are 5 s medians)
         public DateTime Time;
@@ -206,6 +207,7 @@ namespace LaptopWidget
 
                 ReadMemoryAndProcesses(s);   // first, so the step's plot point can record the CPU load and top app
                 ReadDiskIo(s);               // also before the step closes (in ReadTemperatures)
+                ReadWifi(s, now);
                 ReadTemperatures(now, s);
                 ReadBattery(s);
                 // capacity / health changes slowly: refresh once a minute
@@ -686,6 +688,23 @@ namespace LaptopWidget
             s.DiskReadMBs = r; s.DiskWriteMBs = w; s.DiskIoName = _ioInstance;
             s.DiskReadAvg = _lastRead ?? (_readBucket.Count > 0 ? _readBucket.Average() : (double?)null);
             s.DiskWriteAvg = _lastWrite ?? (_writeBucket.Count > 0 ? _writeBucket.Average() : (double?)null);
+        }
+
+        // ---- Wi-Fi: name, link speed, live download / upload (see Wifi.cs) ----
+        readonly WifiReader _wifiReader = new WifiReader();
+        double _demoNet = 5;
+
+        void ReadWifi(Snapshot s, DateTime now)
+        {
+            if (_demo)
+            {
+                _demoNet = Math.Max(0, Math.Min(80, _demoNet + (_rng.NextDouble() - 0.5) * 8));
+                s.Wifi = new WifiInfo { HasAdapter = true, Connected = true, Name = "Demo network", Adapter = "demo Wi-Fi adapter",
+                                        LinkMbps = 433, LinkRxMbps = 433, LinkTxMbps = 390, Signal = 72, Generation = "Wi-Fi 5", Channel = 36,
+                                        DownMbps = _demoNet * (0.5 + _rng.NextDouble()), UpMbps = _demoNet * 0.15 * _rng.NextDouble() };
+                return;
+            }
+            try { s.Wifi = _wifiReader.Read(now); } catch { s.Wifi = null; }
         }
 
         static void ReadDisk(Snapshot s)

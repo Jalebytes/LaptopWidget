@@ -163,6 +163,39 @@ namespace LaptopWidget
       </StackPanel>
     </Border>
 
+    <!-- Wi-Fi: name and connection speed; click for live download / upload and details -->
+    <Border x:Name='WifiCard' CornerRadius='8' Background='{DynamicResource PanelBg}' BorderBrush='{DynamicResource PanelLine}' BorderThickness='1'
+            Padding='9,5' Margin='0,0,0,5' Visibility='Collapsed' Cursor='Hand' ToolTip='Click to show / hide download and upload speeds'>
+      <StackPanel>
+        <DockPanel>
+          <Ellipse x:Name='WifiDot' Width='8' Height='8' Fill='#9FA8FF' VerticalAlignment='Center' DockPanel.Dock='Left' Margin='0,0,7,0'/>
+          <TextBlock Text='WI-FI' FontSize='10' FontWeight='SemiBold' Opacity='0.75' VerticalAlignment='Center' DockPanel.Dock='Left'/>
+          <TextBlock x:Name='WifiChevron' Text='&#9656;' FontSize='10' Opacity='0.55' VerticalAlignment='Center' DockPanel.Dock='Left' Margin='5,0,0,0'/>
+          <TextBlock x:Name='WifiUnit' Text='Mbps' FontSize='10' Opacity='0.6' DockPanel.Dock='Right' VerticalAlignment='Bottom' Margin='3,0,0,3'/>
+          <TextBlock x:Name='WifiSpeedText' Text='--' FontSize='17' FontWeight='SemiBold' HorizontalAlignment='Right' VerticalAlignment='Center'
+                     ToolTip='Connection speed: the rate your laptop and the router agreed on, the most this connection allows right now'/>
+        </DockPanel>
+        <DockPanel Margin='15,1,0,0'>
+          <TextBlock x:Name='WifiBars' FontSize='11' FontFamily='Segoe UI Symbol' DockPanel.Dock='Right' Margin='6,0,0,0' Opacity='0.85'/>
+          <TextBlock x:Name='WifiNameText' Text='--' FontSize='12' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
+        </DockPanel>
+        <StackPanel x:Name='WifiDetail' Visibility='Collapsed' Margin='15,5,0,0'>
+          <Grid Margin='0,0,0,3'>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock x:Name='WifiDownText' Text='--' FontSize='15' FontWeight='SemiBold'/>
+              <TextBlock Text='download Mbps now' FontSize='9' Opacity='0.6'/>
+            </StackPanel>
+            <StackPanel Grid.Column='1'>
+              <TextBlock x:Name='WifiUpText' Text='--' FontSize='15' FontWeight='SemiBold'/>
+              <TextBlock Text='upload Mbps now' FontSize='9' Opacity='0.6'/>
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name='WifiInfo' FontSize='9.5' Opacity='0.7' TextWrapping='Wrap'/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
     <Border x:Name='ChartCard' CornerRadius='8' Background='{DynamicResource PanelBg}' BorderBrush='{DynamicResource PanelLine}' BorderThickness='1' Padding='7,5,7,3' Margin='0,0,0,5'>
       <StackPanel>
         <DockPanel>
@@ -238,6 +271,7 @@ namespace LaptopWidget
                      "BatCard", "BatDot", "BatChevron", "BatPill", "BatStatus", "BatTempText", "BatPctText", "BatLevelTrack", "BatLevelFill",
                      "BatDetail", "BatHealthText", "BatHealthTrack", "BatHealthFill", "BatHealthDetail",
                      "Legend", "Plot", "CpuNote", "ChartCard", "MemCard",
+                     "WifiCard", "WifiDot", "WifiChevron", "WifiUnit", "WifiSpeedText", "WifiBars", "WifiNameText", "WifiDetail", "WifiDownText", "WifiUpText", "WifiInfo",
                      "DiskCard", "DiskDot", "DiskChevron", "DiskPill", "DiskStatus", "DiskTempText", "DiskDetail", "DiskIoBox", "DiskReadText", "DiskWriteText", "DiskInfo",
                      "LoadText", "ThrottleText", "FlagText", "ThrottleDetail", "TopCpuList",
                      "PwrHeader", "PwrV", "PwrA", "PwrW", "RamText", "RamTrack", "RamFill", "TopHeader", "TopHeaderText", "TopList",
@@ -275,6 +309,7 @@ namespace LaptopWidget
             _ui["CpuRow"].MouseLeftButtonDown += (s, e) => { e.Handled = true; Toggle("CoreBox", T("CpuChevron"), ""); };
             _ui["BatCard"].MouseLeftButtonDown += (s, e) => { e.Handled = true; Toggle("BatDetail", T("BatChevron"), ""); };
             _ui["DiskCard"].MouseLeftButtonDown += (s, e) => { e.Handled = true; Toggle("DiskDetail", T("DiskChevron"), ""); };
+            _ui["WifiCard"].MouseLeftButtonDown += (s, e) => { e.Handled = true; Toggle("WifiDetail", T("WifiChevron"), ""); };
             _ui["TopHeader"].MouseLeftButtonDown += (s, e) => { e.Handled = true; Toggle("TopList", T("TopHeaderText"), " TOP RAM USERS"); };
             MouseLeftButtonDown += (s, e) =>
             {
@@ -551,10 +586,58 @@ namespace LaptopWidget
             PlaceGrip();
         }
 
+        // ---------------- Wi-Fi card ----------------
+        static readonly Brush WifiBrush = new SolidColorBrush(Color.FromRgb(0x9F, 0xA8, 0xFF));
+
+        void UpdateWifi(Snapshot d)
+        {
+            WifiInfo w = d.Wifi;
+            if (w == null || !w.HasAdapter) return;   // no Wi-Fi adapter: the card stays hidden
+            if (!w.Connected)
+            {
+                T("WifiSpeedText").Text = "off"; _ui["WifiUnit"].Visibility = Visibility.Collapsed;
+                T("WifiNameText").Text = "not connected"; T("WifiBars").Text = "";
+                T("WifiDownText").Text = "--"; T("WifiUpText").Text = "--";
+                T("WifiInfo").Text = w.Adapter ?? "";
+                return;
+            }
+            _ui["WifiUnit"].Visibility = Visibility.Visible;
+            double? link = w.LinkRxMbps ?? w.LinkMbps;
+            T("WifiSpeedText").Text = link.HasValue ? Calc.Mbps(link.Value) : "--";
+            T("WifiNameText").Text = w.Name ?? "Wi-Fi network";
+            T("WifiNameText").ToolTip = w.NameFromWindows ? "Windows' name for this network (normally the Wi-Fi name)" : "Wi-Fi network name";
+            if (w.Signal.HasValue)
+            {
+                int bars = Calc.SignalBars(w.Signal.Value);
+                T("WifiBars").Text = new string('▮', bars) + new string('▯', 4 - bars);
+                T("WifiBars").ToolTip = "Signal " + w.Signal.Value + "%";
+            }
+            else T("WifiBars").Text = "";
+            T("WifiDownText").Text = w.DownMbps.HasValue ? "↓ " + Calc.Mbps(w.DownMbps.Value) : "--";
+            T("WifiUpText").Text = w.UpMbps.HasValue ? "↑ " + Calc.Mbps(w.UpMbps.Value) : "--";
+            T("WifiDownText").Foreground = WifiBrush; T("WifiUpText").Foreground = WifiBrush;
+            var info = new List<string>();
+            info.Add("what this laptop is using now; not a speed test");
+            if (w.LinkRxMbps.HasValue || w.LinkTxMbps.HasValue)
+                info.Add("connection allows: receive " + (w.LinkRxMbps.HasValue ? Calc.Mbps(w.LinkRxMbps.Value) : "?") +
+                         " · send " + (w.LinkTxMbps.HasValue ? Calc.Mbps(w.LinkTxMbps.Value) : "?") + " Mbps");
+            else if (w.LinkMbps.HasValue) info.Add("connection speed " + Calc.Mbps(w.LinkMbps.Value) + " Mbps");
+            var parts = new List<string>();
+            if (w.Signal.HasValue) parts.Add("signal " + w.Signal.Value + "%");
+            if (w.Generation != null) parts.Add(w.Generation);
+            if (w.Channel.HasValue) parts.Add("channel " + w.Channel.Value);
+            if (parts.Count > 0) info.Add(string.Join(" · ", parts));
+            if (w.DetailsBlocked)
+                info.Add("Windows hides the signal, send speed and Wi-Fi details unless Location is on for desktop apps (Settings > Privacy & security > Location)");
+            if (w.Adapter != null) info.Add(w.Adapter);
+            T("WifiInfo").Text = string.Join("\n", info);
+        }
+
         // ---------------- cards on / off (right-click > Cards) ----------------
         static readonly Tuple<string, string, string>[] Cards =
         {
             Tuple.Create("cpu", "CPU", "CpuRow"), Tuple.Create("bat", "Battery", "BatCard"), Tuple.Create("disk", "Disk", "DiskCard"),
+            Tuple.Create("wifi", "Wi-Fi", "WifiCard"),
             Tuple.Create("chart", "Chart", "ChartCard"), Tuple.Create("mem", "Memory and storage", "MemCard")
         };
 
@@ -563,7 +646,8 @@ namespace LaptopWidget
         {
             foreach (var c in Cards)
             {
-                bool has = c.Item1 == "bat" ? d.BatteryOk : c.Item1 == "disk" ? (d.DiskTemp.HasValue || d.DiskReadMBs.HasValue) : true;
+                bool has = c.Item1 == "bat" ? d.BatteryOk : c.Item1 == "disk" ? (d.DiskTemp.HasValue || d.DiskReadMBs.HasValue)
+                         : c.Item1 == "wifi" ? (d.Wifi != null && d.Wifi.HasAdapter) : true;
                 var v = has && !_settings.IsCardHidden(c.Item1) ? Visibility.Visible : Visibility.Collapsed;
                 if (_ui[c.Item3].Visibility != v) _ui[c.Item3].Visibility = v;
             }
@@ -615,6 +699,7 @@ namespace LaptopWidget
                 SetFold("CoreBox", T("CpuChevron"), "", wide);
                 SetFold("BatDetail", T("BatChevron"), "", wide);
                 SetFold("DiskDetail", T("DiskChevron"), "", wide);
+                SetFold("WifiDetail", T("WifiChevron"), "", wide);
                 SetFold("TopList", T("TopHeaderText"), " TOP RAM USERS", wide);
             }
             _unfolded = wide;   // (the chart redraws itself when its size changes)
@@ -901,6 +986,7 @@ namespace LaptopWidget
                 (d.DiskWear.HasValue ? "\nwear: " + F(d.DiskWear.Value, "0") + "% of rated write endurance used" : "") +
                 (!showDisk ? "\ntemperature needs administrator rights" : "");
 
+            UpdateWifi(d);
             ApplyCardVisibility(d);
             CheckAlerts(d);
             UpdateHeader();
@@ -1450,6 +1536,9 @@ namespace LaptopWidget
                     HistPoint h = d.History[d.History.Length - 1];
                     sb.AppendLine("last point: load=" + (h.Load.HasValue ? F(h.Load.Value, "0") : "-") + "% top=" + h.TopApp + " " + F(h.TopAppPct, "0.0") + "%");
                 }
+                sb.AppendLine("wifi=" + T("WifiNameText").Text + " | " + T("WifiSpeedText").Text + " " + T("WifiUnit").Text + " | " + T("WifiBars").Text +
+                              " | " + T("WifiDownText").Text + " / " + T("WifiUpText").Text + " | " + T("WifiInfo").Text.Replace("\n", " | ") +
+                              " | card " + _ui["WifiCard"].Visibility);
                 sb.AppendLine("battery card=" + T("BatPctText").Text + " " + T("PwrHeader").Text + " | health=" + T("BatHealthText").Text + " | " + T("BatHealthDetail").Text);
                 sb.AppendLine("power=" + T("PwrHeader").Text + " " + T("PwrV").Text + "V " + T("PwrA").Text + "A " + T("PwrW").Text + "W");
                 sb.AppendLine("thresholds=cpu " + _settings.CpuElevated + "/" + _settings.CpuCritical + " battery " + _settings.BatElevated + "/" + _settings.BatCritical +

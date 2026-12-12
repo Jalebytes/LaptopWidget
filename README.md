@@ -63,6 +63,7 @@ the laptop exposes the sensor; **experimental** = implemented but barely tested.
 | **Battery monitoring** | Charge %, charging / discharging / plugged in, voltage, current, power, health (full-charge vs design capacity), battery temperature | verified; battery temperature is **hardware-dependent** (detected from the laptop's firmware tables; verified on one model) | experimental |
 | **SSD monitoring** | SSD temperature, the drive's own slow-down limit and wear (Windows) | verified (NVMe); needs admin | experimental (Apple Silicon NAND sensors, Intel SMC keys) |
 | **Disk read/write speeds** | Live read and write speed in MB/s, "0" when idle, chart lines with their own scale | verified; **the disk that holds Windows** only | experimental; **all disks combined** |
+| **Wi-Fi** | Network name, connection speed and signal; unfolded: live download and upload speed (what the laptop is using now, not a speed test), receive/send link speeds, Wi-Fi generation and channel | verified (Intel Wi-Fi 6); the name and details need Location allowed for desktop apps on recent Windows 11, otherwise Windows' network name is shown and some details are hidden | experimental; the name needs Location permission |
 | **Memory and storage** | RAM used/total, top 3 memory users, system drive used/total | verified | experimental |
 | **Historical graphs** | 5-minute chart (5-second points) of CPU, battery and disk temperature, CPU load, disk read/write; hover for values; click a legend entry to hide a line | verified | experimental |
 | **Alerts** | Pop-up in the bottom-left corner when a reading enters CRITICAL, naming the reading and likely cause; clicking it brings the widget forward | verified | experimental |
@@ -70,7 +71,7 @@ the laptop exposes the sensor; **experimental** = implemented but barely tested.
 | **Resizable interface** | Corner grip: wider cards and taller chart; cards unfold automatically when wide; Compact / Standard / Expanded presets; switch cards on/off; size remembered | verified | experimental (not yet tried on a real Mac screen) |
 | **Other** | Time, date, local outdoor temperature and humidity (can be switched off), tray / menu-bar icon, start at login, start in background, vertical or horizontal layout | verified | experimental |
 
-Not available: fan speed (most laptops don't expose it to the operating system), GPU monitoring, per-drive disk
+Not available: an internet speed test (the Wi-Fi card shows the connection's speed and what is in use, without sending test traffic), fan speed (most laptops don't expose it to the operating system), GPU monitoring, per-drive disk
 speeds for secondary drives on Windows.
 
 ## D. Supported systems
@@ -211,7 +212,8 @@ optional outdoor weather. Full details: [PRIVACY.md](PRIVACY.md).
 - **Stays on your computer:** all sensor readings, the 24-hour CSV log, settings (thresholds, layout, size, hidden
   cards and lines). Nothing is uploaded anywhere.
 - **The log records** per second: timestamps, temperatures, CPU load/clock/power, throttling flags, battery
-  values, disk temperature, **disk read/write speeds**, RAM and storage use, **the name of the app using the most
+  values, disk temperature, **disk read/write speeds**, **Wi-Fi link speed, signal and download/upload speed (never
+  the network name)**, RAM and storage use, **the name of the app using the most
   CPU** (and, on Windows, the names of Windows services when that app is `svchost`), and the outdoor temperature
   and humidity. It does **not** record your location, IP address, file names, window titles or user name.
 - **External connections (weather only, switchable off):**

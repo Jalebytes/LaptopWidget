@@ -488,6 +488,7 @@ enum SelfTest {
         if let h = x.history.last { print("last point: load=\(h.load.map { String(format: "%.0f", $0) } ?? "-")% top=\(h.topApp ?? "-") \(String(format: "%.1f", h.topAppPct))%") }
         print("disk temp: \(x.diskTemp.map { String(format: "%.1f C", $0) } ?? "none") (\(x.diskSource)); sensors: \(x.diskSensors.map { "\($0.name)=\(Int($0.value))" }.joined(separator: ", "))")
         print("disk speed: read \(x.diskReadMBs.map { String(format: "%.2f", $0) } ?? "none") MB/s, write \(x.diskWriteMBs.map { String(format: "%.2f", $0) } ?? "none") MB/s; last point read \(x.history.last?.diskRead.map { String(format: "%.2f", $0) } ?? "-")")
+        print("wifi: adapter=\(x.wifi.hasAdapter) connected=\(x.wifi.connected) name=\(x.wifi.name == nil ? "hidden or none" : "present") link=\(x.wifi.linkMbps.map { String(format: "%.0f", $0) } ?? "-") Mbps signal=\(x.wifi.signal.map(String.init) ?? "-")% down=\(x.wifi.downMbps.map { String(format: "%.2f", $0) } ?? "-") up=\(x.wifi.upMbps.map { String(format: "%.2f", $0) } ?? "-") Mbps")
         print("history points: \(x.history.count)")
 
         // unit checks (no hardware needed); any failure makes the build fail
@@ -505,6 +506,9 @@ enum SelfTest {
         check(!ca2.check(snap(70), ts, weather: nil).fire, "below critical: no alert")
         check(ca2.check(snap(90), ts, weather: nil).fire, "crossing critical: alert")
         check(!ca2.check(snap(91), ts, weather: nil).fire, "still critical: no repeat")
+        check(WifiReader.mbps(now: 1_125_000, before: 1_000_000, seconds: 1) == 1, "125,000 bytes in 1 s = 1 Mbps")
+        check(WifiReader.mbps(now: 100, before: (1 << 32) - 125_000 + 100, seconds: 1) == 1, "32-bit byte counter wrap-around handled")
+        check(WifiReader.quality(rssi: -50) == 100 && WifiReader.quality(rssi: -75) == 50 && WifiReader.quality(rssi: -110) == 0, "signal % from RSSI")
         let w0 = WeatherService(); w0.enabled = false
         check(w0.info == nil, "weather switched off: nothing fetched or shown")
         if failures > 0 { print("\(failures) unit checks FAILED"); exit(1) }

@@ -52,6 +52,7 @@ struct Snapshot {
     var diskWriteMBs: Double?
     var diskReadAvg: Double?        // averages over the latest 5 s step
     var diskWriteAvg: Double?
+    var wifi = WifiInfo()           // Wi-Fi name, link speed, live download / upload
     var history: [HistPoint] = []
 
     // this second's raw readings (for the CSV log)

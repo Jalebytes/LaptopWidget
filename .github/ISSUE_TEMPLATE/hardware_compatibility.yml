@@ -135,6 +135,27 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: wifi-name
+    attributes:
+      label: "Wi-Fi network name"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: wifi-connection-speed
+    attributes:
+      label: "Wi-Fi connection speed and signal"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: wifi-download-upload
+    attributes:
+      label: "Wi-Fi live download / upload speed"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
     id: ram-usage
     attributes:
       label: "RAM usage"
