@@ -36,8 +36,8 @@ jobs:
             $dir = Join-Path $env:RUNNER_TEMP $name
             $p = Start-Process .\dist\LaptopWidget-Setup.exe -ArgumentList (@('/verify-pawnio-download', "`"$dir`"") + $extra) -Wait -PassThru
             "$name -> exit $($p.ExitCode): " + (Get-Content (Join-Path $dir 'pawnio-check.txt') -Raw)
-            if ($p.ExitCode -ne $expect) { throw "$name: expected exit $expect" }
-            if (Test-Path (Join-Path $dir 'PawnIO_setup.exe')) { throw "$name: downloaded file was left behind" }
+            if ($p.ExitCode -ne $expect) { throw "${name}: expected exit $expect" }
+            if (Test-Path (Join-Path $dir 'PawnIO_setup.exe')) { throw "${name}: downloaded file was left behind" }
           }
           Check 'official' @() 0                                                   # the real release: SHA-256 and signature match
           Check 'unreachable' @('https://unreachable.invalid/PawnIO_setup.exe') 1  # offline / bad address: clean failure
