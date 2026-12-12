@@ -20,8 +20,9 @@ issue) with your laptop's make, model and processor. Never post serial numbers o
 - Read the [README](README.md), especially **Installation**, **Known limitations** and **Privacy**.
 - Laptop Widget is unsigned beta software. You build it yourself from this repository (see the README). Don't disable
   antivirus, SmartScreen or Gatekeeper; if your security software objects, report that as a bug.
-- On Windows, the installer asks for administrator permission and offers to install the PawnIO driver. You can say no
-  to PawnIO; temperatures then won't be available, but the rest works, and that's a useful test too.
+- On Windows, the installer asks for administrator permission and offers to install the PawnIO driver, which it
+  downloads from PawnIO's official GitHub release (so be online while installing). You can say no to PawnIO;
+  temperatures then won't be available, but the rest works, and that's a useful test too.
 - Have a trusted monitoring tool for comparison: **Task Manager** (Performance and Processes tabs) and optionally
   **HWiNFO** or **HWMonitor** on Windows; **Activity Monitor** on macOS.
 

@@ -31,7 +31,6 @@ ideas, not promises: beta feedback decides the order.
 Release and security
 - Code signing (Windows) and notarisation (macOS), then published installers.
 - Weather requests from a non-elevated helper process on Windows.
-- Confirm PawnIO installer redistribution terms with its author.
 
 Monitoring
 - Per-drive disk speeds, including external drives.

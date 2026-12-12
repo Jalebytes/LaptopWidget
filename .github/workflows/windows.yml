@@ -29,6 +29,20 @@ jobs:
         shell: powershell
         run: .\build.ps1
 
+      - name: Installer downloads and verifies PawnIO (without running it)
+        shell: powershell
+        run: |
+          function Check($name, $extra, $expect) {
+            $dir = Join-Path $env:RUNNER_TEMP $name
+            $p = Start-Process .\dist\LaptopWidget-Setup.exe -ArgumentList (@('/verify-pawnio-download', "`"$dir`"") + $extra) -Wait -PassThru
+            "$name -> exit $($p.ExitCode): " + (Get-Content (Join-Path $dir 'pawnio-check.txt') -Raw)
+            if ($p.ExitCode -ne $expect) { throw "$name: expected exit $expect" }
+            if (Test-Path (Join-Path $dir 'PawnIO_setup.exe')) { throw "$name: downloaded file was left behind" }
+          }
+          Check 'official' @() 0                                                   # the real release: SHA-256 and signature match
+          Check 'unreachable' @('https://unreachable.invalid/PawnIO_setup.exe') 1  # offline / bad address: clean failure
+          Check 'wrong-file' @('https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip') 2  # different file: rejected
+
       - name: Unit tests (disk speed, units, sizes, settings, alerts)
         shell: powershell
         run: |

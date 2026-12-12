@@ -32,8 +32,8 @@ First public beta.
 
 ### Security and privacy
 - Hardware access is read-only (EC read command only, MSR 0x1B1 read, LibreHardwareMonitor CPU module only).
-- The installer verifies the bundled PawnIO installer against a pinned SHA-256 and runs it from the admin-only
-  install folder.
+- PawnIO is not bundled: the installer downloads PawnIO's official installer at install time, and runs it from the
+  admin-only install folder only if it matches a pinned SHA-256 and its author's signature.
 - Third-party downloads are pinned by SHA-256.
 - Weather can be switched off, which stops all network connections.
 

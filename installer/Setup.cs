@@ -1,6 +1,7 @@
 // Laptop Widget installer / uninstaller. Asks for administrator permission once (its manifest), then:
 //   - copies the app to C:\Program Files\Laptop Widget
-//   - installs the PawnIO driver (bundled, signed installer, silent) unless it's already there
+//   - installs the PawnIO driver unless it's already there: downloads PawnIO's official, signed installer from its
+//     GitHub release (not bundled: Laptop Widget doesn't redistribute PawnIO), checks it, and runs it silently
 //   - creates the scheduled task(s) that start the widget with admin rights without a prompt each time
 //   - creates Start menu / desktop shortcuts and an entry in Windows' installed apps (with this file as uninstaller)
 // Run with /uninstall to remove it.
@@ -9,6 +10,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net;
 using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using System.ServiceProcess;
@@ -34,6 +36,8 @@ namespace LaptopWidget.Setup
         {
             var app = new Application();
             if (args.Any(a => a.Equals("/uninstall", StringComparison.OrdinalIgnoreCase))) return Uninstall();
+            int v = Array.FindIndex(args, a => a.Equals("/verify-pawnio-download", StringComparison.OrdinalIgnoreCase));
+            if (v >= 0 && v + 1 < args.Length) return VerifyPawnIoDownload(args[v + 1], v + 2 < args.Length ? args[v + 2] : BuildInfo.PawnIoUrl);
             app.Run(new SetupWindow());
             return 0;
         }
@@ -75,30 +79,31 @@ namespace LaptopWidget.Setup
             try { using (var sc = new ServiceController("PawnIO")) { var _ = sc.Status; return true; } } catch { return false; }
         }
 
-        /// runs the bundled PawnIO installer silently; returns null on success, else a message
+        /// downloads PawnIO's official installer and runs it silently; returns null on success, else a message
         public static string InstallPawnIo()
         {
-            // Extracted into the install folder (under Program Files: only administrators can write there), not the user's
+            // Saved into the install folder (under Program Files: only administrators can write there), not the user's
             // temp folder, so no other program running as the user can swap the file before it runs with admin rights.
-            // While it runs, the file stays open with writes and deletes denied, and it must match the SHA-256 that was
-            // recorded when this installer was built from the official, signed PawnIO release.
+            // While it's checked and run, the file stays open with writes and deletes denied. It must match the SHA-256
+            // of the official release that this installer was built for, and carry PawnIO's author's signature.
             string dir = Path.Combine(InstallDir, "setup-temp");
             Directory.CreateDirectory(dir);
             string tmp = Path.Combine(dir, "PawnIO_setup.exe");
             FileStream hold = null;
             try
             {
-                using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("PawnIO_setup.exe"))
-                using (var f = File.Create(tmp)) s.CopyTo(f);
+                string err = Download(BuildInfo.PawnIoUrl, tmp, 30 * 1024 * 1024);
+                if (err != null)
+                    return "the PawnIO driver couldn't be downloaded (" + err + "). Temperatures need it: install it later from " +
+                           "https://pawnio.eu (or run this installer again when you're online), then restart the widget";
                 hold = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.Read);
                 string hash;
                 using (var sha = System.Security.Cryptography.SHA256.Create()) hash = BitConverter.ToString(sha.ComputeHash(hold)).Replace("-", "");
                 if (!string.Equals(hash, BuildInfo.PawnIoSha256, StringComparison.OrdinalIgnoreCase))
-                    return "the bundled PawnIO installer does not match the official release it was built from";
-                // and it must still carry PawnIO's author's signature
+                    return "the downloaded PawnIO installer doesn't match the official release this installer expects, so it was not run";
                 string subject;
                 try { subject = X509Certificate.CreateFromSignedFile(tmp).Subject; } catch { subject = ""; }
-                if (subject.IndexOf("namazso", StringComparison.OrdinalIgnoreCase) < 0) return "the PawnIO installer's signature could not be checked";
+                if (subject.IndexOf("namazso", StringComparison.OrdinalIgnoreCase) < 0) return "the PawnIO installer's signature could not be checked, so it was not run";
                 using (var p = Process.Start(new ProcessStartInfo(tmp, "-install -silent") { UseShellExecute = false, CreateNoWindow = true }))
                 {
                     p.WaitForExit(180000);
@@ -111,8 +116,65 @@ namespace LaptopWidget.Setup
             finally
             {
                 if (hold != null) hold.Dispose();
-                try { File.Delete(tmp); Directory.Delete(dir); } catch { }
+                try { File.Delete(tmp); } catch { }
+                try { Directory.Delete(dir); } catch { }
             }
+        }
+
+        /// self-test (used by CI): download PawnIO's installer and check its SHA-256 and signature, without running it.
+        /// Writes pawnio-check.txt into <dir>; exit code 0 = downloaded and verified.
+        static int VerifyPawnIoDownload(string dir, string url)
+        {
+            Directory.CreateDirectory(dir);
+            string file = Path.Combine(dir, "PawnIO_setup.exe"), report;
+            int code = 1;
+            string err = Download(url, file, 30 * 1024 * 1024);
+            if (err != null) report = "download failed: " + err;
+            else
+            {
+                string hash;
+                using (var f = File.OpenRead(file)) using (var sha = System.Security.Cryptography.SHA256.Create()) hash = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "");
+                string subject; try { subject = X509Certificate.CreateFromSignedFile(file).Subject; } catch { subject = "(none)"; }
+                bool ok = string.Equals(hash, BuildInfo.PawnIoSha256, StringComparison.OrdinalIgnoreCase) && subject.IndexOf("namazso", StringComparison.OrdinalIgnoreCase) >= 0;
+                report = (ok ? "verified" : "MISMATCH") + ": " + new FileInfo(file).Length + " bytes, SHA-256 " + hash + " (expected " + BuildInfo.PawnIoSha256 + "), signer " + subject;
+                code = ok ? 0 : 2;
+            }
+            try { File.Delete(file); } catch { }
+            File.WriteAllText(Path.Combine(dir, "pawnio-check.txt"), url + "\r\n" + report + "\r\n");
+            return code;
+        }
+
+        /// HTTPS download with a timeout and a size limit; returns null on success, else a short reason
+        public static string Download(string url, string dest, long maxBytes)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                var req = (HttpWebRequest)WebRequest.Create(url);
+                req.UserAgent = "LaptopWidget-Setup/" + Version;
+                req.Timeout = 60000; req.ReadWriteTimeout = 60000;
+                req.AllowAutoRedirect = true; req.MaximumAutomaticRedirections = 5;   // GitHub redirects release downloads to its file host
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                {
+                    if (resp.ResponseUri.Scheme != Uri.UriSchemeHttps) return "the download left HTTPS";
+                    if (resp.StatusCode != HttpStatusCode.OK) return "server answered " + (int)resp.StatusCode;
+                    if (resp.ContentLength > maxBytes) return "the file is unexpectedly large";
+                    using (Stream src = resp.GetResponseStream())
+                    using (var f = File.Create(dest))
+                    {
+                        var buf = new byte[81920]; long total = 0; int n;
+                        while ((n = src.Read(buf, 0, buf.Length)) > 0)
+                        {
+                            total += n;
+                            if (total > maxBytes) return "the file is unexpectedly large";
+                            f.Write(buf, 0, n);
+                        }
+                    }
+                }
+                return null;
+            }
+            catch (WebException ex) { return ex.Status == WebExceptionStatus.NameResolutionFailure ? "no internet connection" : ex.Message; }
+            catch (Exception ex) { return ex.Message; }
         }
 
         static void Shortcut(string lnk, string target, string args, string description)
@@ -194,7 +256,7 @@ namespace LaptopWidget.Setup
       with the rights it needs to read the sensors without asking again.
     </TextBlock>
     <CheckBox x:Name='Pawn' IsChecked='True' Margin='0,3'>
-      <TextBlock TextWrapping='Wrap'><Run x:Name='PawnText' Text='Install the PawnIO driver (needed for CPU, battery and disk temperatures)'/></TextBlock>
+      <TextBlock TextWrapping='Wrap'><Run x:Name='PawnText' Text='Install the PawnIO driver (needed for CPU, battery and disk temperatures). Downloads its official, signed installer (3.4 MB) from PawnIO&#8217;s GitHub page, checks it and runs it.'/></TextBlock>
     </CheckBox>
     <CheckBox x:Name='Login' IsChecked='True' Content='Open at login' Margin='0,3'/>
     <CheckBox x:Name='Background' Content='Start in the background (only the tray icon; click it to show the widget)' Margin='0,3'/>
@@ -253,7 +315,7 @@ namespace LaptopWidget.Setup
                 {
                     Say("Closing a running widget..."); Program.StopRunningWidget();
                     Say("Copying files..."); Program.CopyFiles();
-                    if (pawn) { Say("Installing the PawnIO driver..."); warning = Program.InstallPawnIo(); }
+                    if (pawn) { Say("Downloading and installing the PawnIO driver..."); warning = Program.InstallPawnIo(); }
                     Say("Setting up start-up without prompts...");
                     string err;
                     string args = "--no-elevate";

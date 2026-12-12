@@ -24,7 +24,8 @@ Please search existing issues first. Responses usually come within a week.
 ## Common questions
 
 **The CPU temperature shows "--".** On Windows, temperatures need administrator rights and the PawnIO driver (both set
-up by the installer). If you declined PawnIO, re-run the installer. A restart may be needed after PawnIO is installed.
+up by the installer, which downloads PawnIO from GitHub). If you declined PawnIO or were offline while installing,
+re-run the installer while online, or install PawnIO from pawnio.eu. A restart may be needed after PawnIO is installed.
 
 **There's no battery temperature.** Many laptops don't report it. That's expected, but please say so in a hardware report.
 

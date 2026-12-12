@@ -23,18 +23,14 @@ licence. None of them is modified.
   embedded controller and Intel's thermal status register (read-only).
 - Licence: LGPL-2.1-or-later, source <https://github.com/namazso/PawnIO.Modules>.
 
-### PawnIO driver installer 2.2.0 (in the installer)
-- `LaptopWidget-Setup.exe` **includes** the official `PawnIO_setup.exe` 2.2.0, unmodified and signed by its author, and
-  runs it only if you leave the "Install PawnIO" option ticked. Earlier notes said the driver was "not included"; that
-  was out of date and is corrected here.
-- Source of the binary: <https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0>, SHA-256
-  `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032` (checked at build and install time).
+### PawnIO driver (not included; downloaded at install time if you choose it)
+- Laptop Widget does **not** include or redistribute PawnIO. If you leave "Install the PawnIO driver" ticked, the
+  installer downloads the official, unmodified `PawnIO_setup.exe` 2.2.0 from
+  <https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0>, checks it (SHA-256
+  `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032` and its author's signature), runs it, and deletes it.
 - The PawnIO driver is licensed GPL-2.0-or-later with a special exception for independently licensed modules and
   programs, source <https://github.com/namazso/PawnIO>; project site <https://pawnio.eu>.
-- The PawnIO.Setup repository does not state a licence for the installer package itself. Until its author confirms the
-  redistribution terms, this project does **not** publish installers that bundle it (testers build the installer
-  themselves, which downloads the official file). You can also install PawnIO yourself from <https://pawnio.eu> and
-  untick the option.
+- You can also install PawnIO yourself from <https://pawnio.eu> and untick the option.
 
 ## macOS
 - No third-party code. Uses Apple frameworks (IOKit, AppKit, SwiftUI, CoreLocation, ServiceManagement).
