@@ -1546,7 +1546,8 @@ namespace LaptopWidget
                     _fakeCursor = new Point(0, 0);
                     BeginResize();
                     double sx = _grip.HorizontalAlignment == HorizontalAlignment.Left ? -1 : 1, sy = _grip.VerticalAlignment == VerticalAlignment.Top ? -1 : 1;
-                    var sw = System.Diagnostics.Stopwatch.StartNew(); double worst = 0, maxDrift = 0, tFrame = 0, tLayout = 0, tPlot = 0; int steps = 0;
+                    var sw = System.Diagnostics.Stopwatch.StartNew(); double worst = 0, maxDrift = 0, tFrame = 0, tLayout = 0, tPlot = 0; int steps = 0, atEdge = 0, offScreen = 0;
+                    Rect waT = WorkArea();
                     for (int i = 1; i <= 80; i++)
                     {
                         int k = i <= 40 ? i : 80 - i;
@@ -1557,8 +1558,17 @@ namespace LaptopWidget
                         tFrame += t1 - t0; tLayout += t2 - t1;
                         if (_last != null) { var t3 = sw.Elapsed.TotalMilliseconds; UpdatePlot(_last); tPlot += sw.Elapsed.TotalMilliseconds - t3; }
                         worst = Math.Max(worst, t2 - t0); steps++;
-                        double drift = Math.Max(_anchorRight ? Math.Abs(Left + ActualWidth - right0) : Math.Abs(Left - left0),
-                                                _anchorBottom ? Math.Abs(Top + ActualHeight - bottom0) : Math.Abs(Top - top0));
+                        // per direction: the anchored side must stay put, unless the side it grows toward has reached the
+                        // screen edge (then the widget is kept on screen instead, which is intended)
+                        double driftX = _anchorRight ? Math.Abs(Left + ActualWidth - right0) : Math.Abs(Left - left0);
+                        double driftY = _anchorBottom ? Math.Abs(Top + ActualHeight - bottom0) : Math.Abs(Top - top0);
+                        bool edgeX = _anchorRight ? Left <= waT.Left + Gap + 0.5 : Left + ActualWidth >= waT.Right - Gap - 0.5;
+                        bool edgeY = _anchorBottom ? Top <= waT.Top + Gap + 0.5 : Top + ActualHeight >= waT.Bottom - Gap - 0.5;
+                        if (edgeX) driftX = 0;
+                        if (edgeY) driftY = 0;
+                        if (edgeX || edgeY) atEdge++;
+                        double drift = Math.Max(driftX, driftY);
+                        if (Left < waT.Left - 0.5 || Top < waT.Top - 0.5 || Left + ActualWidth > waT.Right + 0.5 || Top + ActualHeight > waT.Bottom + 0.5) offScreen++;
                         if (k == 40) File.AppendAllText(System.IO.Path.Combine(_testDir, "geometry.txt"), "drag max: card " + F(_settings.CardWidth, "0") + " plot " + F(_settings.PlotHeight, "0") +
                                                         " window " + F(ActualWidth, "0") + "x" + F(ActualHeight, "0") + "\r\n");
                         maxDrift = Math.Max(maxDrift, drift);
@@ -1567,7 +1577,7 @@ namespace LaptopWidget
                     _fakeCursor = null;
                     EndResize();
                     File.AppendAllText(System.IO.Path.Combine(_testDir, "geometry.txt"), "drag: " + steps + " steps, avg " + F(sw.Elapsed.TotalMilliseconds / steps, "0.0") +
-                                       " ms, worst " + F(worst, "0.0") + " ms per step (resize+measure " + F(tFrame / steps, "0.0") + ", layout " + F(tLayout / steps, "0.0") + ", one chart redraw " + F(tPlot / steps, "0.0") + "; inside: apply " + F(_tApply / steps, "0.0") + " measure-to " + F(_tMeasure / steps, "0.0") + " move-to " + F(_tMove / steps, "0.0") + "); anchored corner moved at most " + F(maxDrift, "0.0") + " px; end card " + F(_settings.CardWidth, "0") + "\r\n");
+                                       " ms, worst " + F(worst, "0.0") + " ms per step (resize+measure " + F(tFrame / steps, "0.0") + ", layout " + F(tLayout / steps, "0.0") + ", one chart redraw " + F(tPlot / steps, "0.0") + "; inside: apply " + F(_tApply / steps, "0.0") + " measure-to " + F(_tMeasure / steps, "0.0") + " move-to " + F(_tMove / steps, "0.0") + "); anchored corner moved at most " + F(maxDrift, "0.0") + " px (" + atEdge + " steps held at a screen edge, " + offScreen + " off screen); end card " + F(_settings.CardWidth, "0") + "\r\n");
                 }
                 File.AppendAllText(System.IO.Path.Combine(_testDir, "geometry.txt"), large + "\r\nback to minimum: window " + F(ActualWidth, "0") + "x" + F(ActualHeight, "0") +
                                    " unfolded cpu=" + (_ui["CoreBox"].Visibility == Visibility.Visible) + " memCard=" + _ui["MemCard"].Visibility + "\r\n");

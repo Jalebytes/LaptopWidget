@@ -55,6 +55,7 @@ jobs:
           Get-Content (Join-Path $dir 'geometry.txt')
           $geo = Get-Content -Raw (Join-Path $dir 'geometry.txt')
           if ($geo -notmatch 'anchored corner moved at most 0\.0 px') { throw "resizing moved the anchored corner" }
+          if ($geo -notmatch ', 0 off screen\)') { throw "resizing pushed the widget off screen" }
           if ($geo -match 'test output failed') { throw "test output failed" }
 
       - name: Checksums
