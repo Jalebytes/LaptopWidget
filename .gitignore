@@ -1,0 +1,31 @@
+# build outputs and downloads
+app/
+build/
+dist/
+mac/.build/
+mac/build/
+mac/dmg/
+installer/app.ico
+
+# third-party binaries are downloaded and verified by build.ps1, never committed
+lib/lhm/*.dll
+lib/pawnio/
+*.exe
+
+# local data that must never be committed
+*.csv
+*.log
+logs/
+settings.ini
+
+# screenshots from local test runs
+*.png
+
+# not part of this project
+DnD Tabletop/
+acpi/*.aml
+acpi/*.csv
+acpi/*.log
+acpi/ec_map.txt
+lib/OpenHardwareMonitorLib.dll
+lib/sensors-found.txt

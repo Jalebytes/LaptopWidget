@@ -1,0 +1,37 @@
+Laptop Widget for macOS
+=======================
+
+Install
+  This is a beta build. It is ad-hoc signed but not notarised by Apple, so macOS may refuse to open
+  a copy that was downloaded from the internet. Please don't change your security settings to get
+  around that: build it yourself instead (see the project's README, "macOS (build from source)"),
+  or wait for a notarised release.
+  1. Drag "Laptop Widget" onto the Applications folder and open it from there.
+  2. A welcome box asks, once, whether to open it at login, whether to start in the background
+     (menu-bar icon only) and whether to show the outdoor weather (the only feature that uses the
+     internet). If weather is on, macOS asks for your location; you can decline.
+  3. The widget appears in the top-right corner, and a thermometer icon appears in the menu bar.
+
+Use
+  - Menu-bar thermometer icon: Show / Hide Widget, Thresholds, layout, Open at Login,
+    Start in Background, Open Logs Folder, Quit. The app has no Dock icon.
+  - Click the CPU, battery or disk card to fold its details open.
+  - Hover over the plot to see the time and values of a point.
+  - Right-click the widget for the same options. Drag it anywhere to move it.
+
+24-hour log
+  - One CSV row per second with the raw readings (CPU sensors, load, thermal pressure, battery,
+    SSD temperature, memory, storage, top app, outdoor weather).
+  - ~/Library/Application Support/LaptopWidget/logs/last-24h.csv always holds the most recent
+    24 hours of recorded data. Time the Mac is asleep or off doesn't count, so a long sleep can't
+    empty it. It is brought up to date every hour, when the Mac goes to sleep, when you choose
+    Open Logs Folder, and when the app quits. The "parts" folder next to it is where rows are
+    written as they come in (older parts are deleted automatically).
+  - A Mac app can't write inside its own signed app bundle, which is why the log lives in your
+    Library folder instead of next to the app.
+
+Notes
+  - No admin rights are needed. Battery data comes from macOS's battery service; CPU and SSD
+    temperatures from the thermal sensors (Apple Silicon: "NAND" sensors for the SSD) or SMC (Intel).
+  - "Top memory users" counts your own apps; macOS keeps system processes private.
+  - Desktop Macs (mini, iMac, Studio) have no battery: the battery parts stay hidden.

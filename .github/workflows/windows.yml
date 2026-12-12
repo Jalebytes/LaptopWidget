@@ -1,0 +1,71 @@
+# Windows: build the app and installer, run the unit tests, the rolling-log test and a widget smoke test with
+# simulated sensors. A green run means the code builds and the logic tests pass; it does NOT prove that sensors
+# work on real laptops (GitHub's machines have no battery, PawnIO driver or laptop sensors).
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build app and installer (downloads pinned dependencies and verifies their SHA-256)
+        shell: powershell
+        run: .\build.ps1
+
+      - name: Unit tests (disk speed, units, sizes, settings, alerts)
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'unit'
+          $p = Start-Process .\app\LaptopWidget.exe -ArgumentList "--unit-tests `"$dir`"" -Wait -PassThru
+          Get-Content (Join-Path $dir 'unit-tests.txt')
+          if ($p.ExitCode -ne 0) { throw "unit tests failed" }
+
+      - name: Rolling 24-hour log test (sleep gaps, old files, disk speed columns)
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'log'
+          $p = Start-Process .\app\LaptopWidget.exe -ArgumentList "--log-selftest `"$dir`"" -Wait -PassThru
+          Get-Content (Join-Path $dir 'log-selftest.txt')
+          if ($p.ExitCode -ne 0) { throw "log self-test failed" }
+
+      - name: Widget smoke test (simulated sensors; layout, resizing, chart toggles)
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'ui'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Start-Process .\app\LaptopWidget.exe -ArgumentList "--no-elevate --demo --test `"$dir`" 20" -Wait
+          if (-not (Test-Path (Join-Path $dir 'state.txt'))) { throw "the widget did not write its test output" }
+          Get-Content (Join-Path $dir 'geometry.txt')
+          $geo = Get-Content -Raw (Join-Path $dir 'geometry.txt')
+          if ($geo -notmatch 'anchored corner moved at most 0\.0 px') { throw "resizing moved the anchored corner" }
+          if ($geo -match 'test output failed') { throw "test output failed" }
+
+      - name: Checksums
+        shell: powershell
+        run: Get-FileHash dist\LaptopWidget-Setup.exe, app\LaptopWidget.exe | Format-Table Hash, Path -AutoSize
+
+      # for maintainers only: unsigned, not a release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-unsigned-maintainer-build
+          path: |
+            dist/LaptopWidget-Setup.exe
+            ${{ runner.temp }}/ui/*.png
+          retention-days: 14

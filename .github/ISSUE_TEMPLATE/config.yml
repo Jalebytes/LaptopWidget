@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (privately)
+    url: https://github.com/Jalebytes/LaptopWidget/security/advisories/new
+    about: Please don't report security problems in public issues. This form is only visible to the maintainers.
+  - name: Questions and joining the beta
+    url: https://github.com/Jalebytes/LaptopWidget/discussions
+    about: Ask a question, or say you'd like to test on your laptop (make, model and processor; never serial numbers).

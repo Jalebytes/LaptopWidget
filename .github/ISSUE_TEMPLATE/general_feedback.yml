@@ -1,0 +1,62 @@
+name: General feedback
+description: Your overall impressions after using Laptop Widget.
+title: "[Feedback] "
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: Rate what you can and skip the rest. Honest criticism helps most.
+  - type: input
+    id: setup
+    attributes:
+      label: Laptop and operating system (optional)
+      placeholder: e.g. HP Envy x360, Ryzen 5, Windows 11
+  - type: dropdown
+    id: ease
+    attributes:
+      label: Ease of use
+      options: [Very easy, Easy, OK, Difficult, Very difficult]
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Interface (clarity of the readings and colours)
+      options: [Very clear, Clear, OK, Confusing, Very confusing]
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation
+      options: [Smooth, Minor problems, Major problems, Didn't manage]
+  - type: dropdown
+    id: resources
+    attributes:
+      label: Resource usage (does the widget itself slow your laptop?)
+      options: [Not noticeable, Slightly noticeable, Noticeable, Too heavy]
+  - type: dropdown
+    id: stability
+    attributes:
+      label: Stability
+      options: [No problems, Rare glitches, Frequent glitches, Crashes]
+  - type: dropdown
+    id: size
+    attributes:
+      label: Widget size and layout
+      options: [Just right, Too small / hard to read, Too big, Resizing didn't do what I wanted]
+  - type: dropdown
+    id: disk
+    attributes:
+      label: Usefulness of the disk read/write speeds
+      options: [Very useful, Somewhat useful, Not useful, Didn't notice them]
+  - type: textarea
+    id: missing
+    attributes:
+      label: Missing information
+      description: What did you want to see that wasn't there?
+  - type: dropdown
+    id: overall
+    attributes:
+      label: Overall usefulness
+      options: [Very useful, Useful, Somewhat useful, Not useful]
+  - type: textarea
+    id: comments
+    attributes:
+      label: Anything else?

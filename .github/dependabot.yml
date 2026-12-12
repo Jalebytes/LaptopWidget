@@ -1,0 +1,9 @@
+# Keeps the pinned GitHub Actions up to date. (The app's other dependencies are pinned by SHA-256 in build.ps1 and
+# lib/lhm.sha256 and updated by hand after review.)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [dependencies]

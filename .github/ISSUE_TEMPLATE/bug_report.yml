@@ -1,0 +1,135 @@
+name: Bug report
+description: Something doesn't work, crashes, or shows a wrong reading.
+title: "[Bug] "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Laptop Widget. Issues are **public**: please don't include serial numbers, service tags,
+        your name, email address or location. Screenshots and logs are optional. Security problems go
+        [here, privately](../security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: Application version
+      description: "Hover the tray icon (Windows) or see the menu-bar menu (macOS). Example: 0.1.0-beta.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows 11, Windows 10, macOS 15 or newer, macOS 14, macOS 13, Other]
+    validations:
+      required: true
+  - type: input
+    id: os-build
+    attributes:
+      label: Operating system version / build
+      description: "Windows: Settings → System → About (e.g. 24H2, build 26100). macOS:  → About This Mac (e.g. 15.2)."
+    validations:
+      required: true
+  - type: input
+    id: manufacturer
+    attributes:
+      label: Laptop manufacturer
+      placeholder: Lenovo, Dell, HP, ASUS, Acer, MSI, Apple…
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Laptop model
+      description: The model name, not the serial number or service tag.
+      placeholder: e.g. XPS 13 9310, MacBook Air M2
+    validations:
+      required: true
+  - type: input
+    id: cpu
+    attributes:
+      label: CPU model
+      placeholder: e.g. Intel Core i7-1165G7, AMD Ryzen 7 5800U, Apple M2
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU model (if relevant)
+  - type: dropdown
+    id: power
+    attributes:
+      label: Was the laptop charging or on battery?
+      options: [Charging / plugged in, On battery, Both / it changed, Not sure]
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Feature affected
+      options: [CPU, Battery, Temperature, Disk Read Speed, Disk Write Speed, SSD, Memory, Logging, Resizing, Interface, Installation, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description of the problem
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: For a wrong reading, what did a trusted tool (Task Manager, HWiNFO, Activity Monitor) show at the same time?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the widget
+        2. Copy a 4 GB file to another folder
+        3. Unfold the Disk card…
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options: [Every time, Often, Sometimes, Once]
+    validations:
+      required: true
+  - type: dropdown
+    id: restart
+    attributes:
+      label: Does restarting the widget fix it?
+      options: [Yes, No, Temporarily, Not tried]
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot (optional)
+      description: Drag an image here. Crop out anything personal.
+  - type: textarea
+    id: log
+    attributes:
+      label: Diagnostic log excerpt (optional, redacted)
+      description: |
+        Optional. Tray / menu-bar → Open logs folder → last-24h.csv. It contains timestamps, readings and the names of
+        the apps you were using; remove rows or columns you don't want to share. A few rows around the problem are enough.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I haven't included serial numbers, service tags, names, email addresses or locations.
+          required: true

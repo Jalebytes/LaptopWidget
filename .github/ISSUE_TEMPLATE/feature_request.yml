@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest something Laptop Widget should do.
+title: "[Feature] "
+labels: [feature-request, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: Laptop Widget is a laptop-health and diagnostics assistant; it reads, it doesn't change hardware settings. Ideas in that spirit are very welcome.
+  - type: textarea
+    id: request
+    attributes:
+      label: Requested functionality
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it be useful (to you or others)?
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Both]
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Relevant hardware (if any)
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Supporting screenshots or mock-ups (optional)

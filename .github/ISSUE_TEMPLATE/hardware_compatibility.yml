@@ -1,0 +1,232 @@
+name: Hardware compatibility report
+description: Tell us how each feature works on your laptop. Successful reports are just as useful as problems.
+title: "[Hardware] <manufacturer> <model>"
+labels: [hardware-compatibility, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! This builds the compatibility table in the README. Please test over a few days if you can (see
+        [TESTING.md](../blob/main/TESTING.md)). Don't include serial numbers, service tags or any other unique
+        identifier. Open a separate bug report for anything that needs explaining in detail.
+  - type: input
+    id: manufacturer
+    attributes:
+      label: Manufacturer
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Exact laptop model
+      description: The model name/number (e.g. "ThinkPad T14 Gen 3 AMD", "MacBook Pro 14-inch M3"), not the serial number.
+    validations:
+      required: true
+  - type: input
+    id: cpu
+    attributes:
+      label: Processor
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics hardware
+      placeholder: e.g. Intel Iris Xe, NVIDIA RTX 3050 Laptop, Apple M2 (integrated)
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: e.g. Windows 11 24H2, macOS 15.2
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Application version
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: display
+    attributes:
+      label: Screen resolution and display scaling
+      placeholder: e.g. 1920×1080 at 150%; external 2560×1440 at 100%
+  - type: dropdown
+    id: pawnio
+    attributes:
+      label: (Windows) Did you install the PawnIO driver?
+      options: [Yes, No, Not applicable (macOS)]
+  - type: dropdown
+    id: cpu-temperature
+    attributes:
+      label: "CPU temperature"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: per-core-temperatures
+    attributes:
+      label: "Per-core temperatures"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: cpu-utilisation
+    attributes:
+      label: "CPU utilisation"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: battery-temperature
+    attributes:
+      label: "Battery temperature"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: battery-charge
+    attributes:
+      label: "Battery charge"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: battery-health
+    attributes:
+      label: "Battery health"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: charging-and-discharging-power
+    attributes:
+      label: "Charging and discharging power"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: ssd-temperature
+    attributes:
+      label: "SSD temperature"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: disk-read-speed
+    attributes:
+      label: "Disk read speed"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: disk-write-speed
+    attributes:
+      label: "Disk write speed"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: per-drive-identification
+    attributes:
+      label: "Per-drive identification"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: ram-usage
+    attributes:
+      label: "RAM usage"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: storage-usage
+    attributes:
+      label: "Storage usage"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: top-applications
+    attributes:
+      label: "Top applications"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: thermal-throttling-detection
+    attributes:
+      label: "Thermal throttling detection"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: historical-graph
+    attributes:
+      label: "Historical graph"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: automatic-csv-logging
+    attributes:
+      label: "Automatic CSV logging"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: widget-resizing
+    attributes:
+      label: "Widget resizing"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: responsive-layout
+    attributes:
+      label: "Responsive layout"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: saved-widget-dimensions
+    attributes:
+      label: "Saved widget dimensions"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: compact-layout
+    attributes:
+      label: "Compact layout"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: expanded-layout
+    attributes:
+      label: "Expanded layout"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: start-at-login
+    attributes:
+      label: "Start at login"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: dropdown
+    id: sleep-and-wake-behaviour
+    attributes:
+      label: "Sleep and wake behaviour"
+      options: [Working, Not Working, Incorrect Reading, Not Available, Not Tested]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything odd, values that looked wrong (and what a trusted tool showed), how much CPU/memory the widget used, etc.

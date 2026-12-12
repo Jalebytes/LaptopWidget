@@ -1,0 +1,54 @@
+# macOS: build a universal (Apple Silicon + Intel) app and run its self-test: sensor read-out on the build machine,
+# the rolling 24-hour log test and unit checks. A green run doesn't prove sensors work on real Macs.
+name: macOS
+
+on:
+  push:
+    branches: [main]
+    paths: ['mac/**', '.github/workflows/mac.yml']
+  pull_request:
+    paths: ['mac/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    # Intel runner: the Apple Silicon pool is often capacity-constrained; the build is universal either way
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build app (universal binary, ad-hoc signed)
+        working-directory: mac
+        run: ./build-app.sh
+
+      - name: Self-test (sensors on this machine, rolling log, unit checks)
+        working-directory: mac
+        run: |
+          "build/Laptop Widget.app/Contents/MacOS/LaptopWidget" --selftest
+          lipo -info "build/Laptop Widget.app/Contents/MacOS/LaptopWidget"
+
+      - name: Package disk image (unsigned maintainer build)
+        working-directory: mac
+        run: |
+          rm -rf dmg && mkdir dmg
+          cp -R "build/Laptop Widget.app" dmg/
+          ln -s /Applications dmg/Applications
+          cp INSTALL.txt dmg/
+          hdiutil create -volname "Laptop Widget" -srcfolder dmg -ov -format UDZO build/LaptopWidget.dmg
+          shasum -a 256 build/LaptopWidget.dmg
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-unsigned-maintainer-build
+          path: mac/build/LaptopWidget.dmg
+          retention-days: 14
