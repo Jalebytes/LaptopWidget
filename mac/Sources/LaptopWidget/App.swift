@@ -188,6 +188,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = NSImage(systemSymbolName: "thermometer.medium", accessibilityDescription: "Laptop Widget")
         let menu = NSMenu()
+        // the version, for bug reports
+        let ver = menu.addItem(withTitle: "Laptop Widget \(AppInfo.version)", action: nil, keyEquivalent: "")
+        ver.isEnabled = false
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Show / Hide Widget", action: #selector(toggleWidget), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Thresholds\u{2026}", action: #selector(menuThresholds), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Vertical Layout", action: #selector(menuVertical), keyEquivalent: "").target = self
