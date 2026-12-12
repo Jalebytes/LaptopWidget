@@ -56,7 +56,11 @@ namespace LaptopWidget.Setup
                 foreach (ZipArchiveEntry e in zip.Entries)
                 {
                     if (string.IsNullOrEmpty(e.Name)) continue;
-                    string dest = Path.Combine(InstallDir, e.FullName);
+                    // never write outside the install folder, whatever the archive contains ("zip slip")
+                    string root = Path.GetFullPath(InstallDir).TrimEnd('\\') + "\\";
+                    string dest = Path.GetFullPath(Path.Combine(root, e.FullName));
+                    if (!dest.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("unexpected path in the installer payload: " + e.FullName);
                     Directory.CreateDirectory(Path.GetDirectoryName(dest));
                     e.ExtractToFile(dest, true);
                 }
