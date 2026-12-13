@@ -508,6 +508,15 @@ enum SelfTest {
         check(!ca2.check(snap(91), ts, weather: nil).fire, "still critical: no repeat")
         check(WifiReader.mbps(now: 1_125_000, before: 1_000_000, seconds: 1) == 1, "125,000 bytes in 1 s = 1 Mbps")
         check(WifiReader.mbps(now: 100, before: (1 << 32) - 125_000 + 100, seconds: 1) == 1, "32-bit byte counter wrap-around handled")
+        var ie: [UInt8] = [45, 26, 0x02, 0, 0, 0xFF, 0xFF] + [UInt8](repeating: 0, count: 21)       // HT: 40 MHz, 2 streams
+        ie += [191, 12, 0, 0, 0, 0, 0xFA, 0xFF, 0, 0, 0, 0, 0, 0]                                     // VHT: 80 MHz, 2 streams
+        ie += [255, 4, 35, 0, 0, 0]                                                                    // HE: Wi-Fi 6
+        let wps: [UInt8] = [0x00, 0x50, 0xF2, 0x04, 0x10, 0x21, 0, 7] + Array("TP-Link".utf8) + [0x10, 0x23, 0, 6] + Array("Archer".utf8)
+        ie += [221, UInt8(wps.count)] + wps
+        let ri = RouterInfo.parse(ie)
+        check(ri.generation == "Wi-Fi 6" && ri.streams == 2 && ri.maxWidthMHz == 80, "router beacon: Wi-Fi 6, 2 streams, up to 80 MHz")
+        check(ri.maker == "TP-Link" && ri.model == "Archer", "router maker and model from WPS data")
+        check(RouterInfo.parse([45, 3, 0]).model == nil && RouterInfo.parse([221, 200, 0]).generation == nil, "truncated beacon: no crash, nothing invented")
         check(WifiReader.quality(rssi: -50) == 100 && WifiReader.quality(rssi: -75) == 50 && WifiReader.quality(rssi: -110) == 0, "signal % from RSSI")
         let w0 = WeatherService(); w0.enabled = false
         check(w0.info == nil, "weather switched off: nothing fetched or shown")

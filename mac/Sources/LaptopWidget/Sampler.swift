@@ -134,7 +134,9 @@ final class Sampler: ObservableObject {
             demoNet = max(0, min(80, demoNet + (Double.random(in: 0...1) - 0.5) * 8))
             s.wifi = WifiInfo(hasAdapter: true, connected: true, name: "Demo network", linkMbps: 866, signal: 72, rssi: -64,
                               generation: "Wi-Fi 5", channel: 36, interfaceName: "en0",
-                              downMbps: demoNet * Double.random(in: 0.5...1.5), upMbps: demoNet * 0.15 * Double.random(in: 0...1))
+                              downMbps: demoNet * Double.random(in: 0.5...1.5), upMbps: demoNet * 0.15 * Double.random(in: 0...1),
+                              band: "5 GHz", widthMHz: 80, security: "WPA2-Personal", noise: -92,
+                              router: RouterInfo(maker: "Demo Networks", model: "Router AX1800", generation: "Wi-Fi 6", streams: 2, maxWidthMHz: 80, widthMHz: 80))
         } else { s.wifi = wifiReader.read() }
         s.rawCores = sensors
         s.rawCpu = sensors.isEmpty ? nil : Sampler.median(sensors.map { $0.1 })

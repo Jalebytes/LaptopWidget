@@ -701,6 +701,8 @@ namespace LaptopWidget
                 _demoNet = Math.Max(0, Math.Min(80, _demoNet + (_rng.NextDouble() - 0.5) * 8));
                 s.Wifi = new WifiInfo { HasAdapter = true, Connected = true, Name = "Demo network", Adapter = "demo Wi-Fi adapter",
                                         LinkMbps = 433, LinkRxMbps = 433, LinkTxMbps = 390, Signal = 72, Generation = "Wi-Fi 5", Channel = 36,
+                                        Band = "5 GHz", Rssi = -58, Security = "WPA2-Personal",
+                                        Router = new Calc.RouterInfo { Maker = "Demo Networks", Model = "Router AX1800", Generation = "Wi-Fi 6", Streams = 2, MaxWidthMHz = 80, WidthMHz = 80 },
                                         DownMbps = _demoNet * (0.5 + _rng.NextDouble()), UpMbps = _demoNet * 0.15 * _rng.NextDouble() };
                 return;
             }

@@ -445,7 +445,7 @@ struct WidgetView: View {
     /// SSD temperature (hottest flash sensor); click for each sensor
     private static let wifiColor = Color(red: 0x9F / 255.0, green: 0xA8 / 255.0, blue: 1.0)
 
-    /// Wi-Fi: name and connection speed; click for live download / upload and details
+    /// Wi-Fi: name and live download / upload; click for the connection and router details
     private func wifiCard(_ s: Snapshot) -> some View {
         let w = s.wifi
         let mbps: (Double) -> String = { v in v <= 0 ? "0" : String(format: v < 10 ? "%.1f" : "%.0f", v) }
@@ -456,12 +456,13 @@ struct WidgetView: View {
                     Text("WI-FI").font(.system(size: 10, weight: .semibold)).opacity(0.75)
                     Text(model.showWifiDetail ? "\u{25BE}" : "\u{25B8}").font(.system(size: 10)).opacity(0.55)
                     Spacer()
-                    if w.connected, let l = w.linkMbps {
-                        Text(mbps(l)).font(.system(size: 17, weight: .semibold))
-                            .help("Connection speed: the rate your Mac and the router agreed on, the most this connection allows right now")
+                    if w.connected {
+                        Text("\u{2193} " + (w.downMbps.map(mbps) ?? "--") + "   \u{2191} " + (w.upMbps.map(mbps) ?? "--"))
+                            .font(.system(size: 15, weight: .semibold)).foregroundColor(WidgetView.wifiColor)
+                            .help("Download and upload: what this Mac is using right now over Wi-Fi (not a speed test)")
                         Text("Mbps").font(.system(size: 10)).opacity(0.6)
                     } else {
-                        Text(w.connected ? "--" : "off").font(.system(size: 17, weight: .semibold))
+                        Text("off").font(.system(size: 17, weight: .semibold))
                     }
                 }
                 HStack {
@@ -477,23 +478,37 @@ struct WidgetView: View {
                 .padding(.leading, 14)
                 if model.showWifiDetail && w.connected {
                     HStack {
-                        stat(w.downMbps.map { "\u{2193} " + mbps($0) } ?? "--", "download Mbps now").foregroundColor(WidgetView.wifiColor)
-                        stat(w.upMbps.map { "\u{2191} " + mbps($0) } ?? "--", "upload Mbps now").foregroundColor(WidgetView.wifiColor)
+                        stat(w.linkMbps.map(mbps) ?? "--", "link speed, Mbps").foregroundColor(WidgetView.wifiColor)
+                        stat(w.noise.flatMap { n in w.rssi.map { "\($0 - n) dB" } } ?? "--", "signal-to-noise")
                     }
                     .padding(.leading, 14).padding(.top, 2)
-                    let parts = [w.signal.map { "signal \($0)%" }, w.generation, w.channel.map { "channel \($0)" }].compactMap { $0 }
-                    Text((["what this Mac is using now; not a speed test",
-                           w.linkMbps.map { "connection allows up to \(mbps($0)) Mbps" },
-                           parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} "),
-                           w.name == nil ? "macOS shows the network name only to apps with Location permission (turn on Outdoor weather, or allow Location in System Settings > Privacy & Security)" : nil,
-                           w.interfaceName] as [String?]).compactMap { $0 }.joined(separator: "\n"))
+                    let conn = [w.signal.map { "signal \($0)%" + (w.rssi.map { " (\($0) dBm)" } ?? "") }, w.band, w.channel.map { "channel \($0)" },
+                                w.widthMHz.map { "\($0) MHz wide" }].compactMap { $0 }
+                    let link = [w.generation.map { "connected with \($0)" }, w.security].compactMap { $0 }
+                    let r = w.router
+                    let who: String? = {
+                        guard let r = r else { return nil }
+                        if let mk = r.maker, let md = r.model, md.range(of: mk, options: .caseInsensitive) == nil { return mk + " " + md }
+                        return r.model ?? r.maker
+                    }()
+                    let caps = [r?.generation, r?.streams.map { "\($0) antenna stream" + ($0 == 1 ? "" : "s") }, r?.maxWidthMHz.map { "up to \($0) MHz" }].compactMap { $0 }
+                    Text(([
+                        "link speed = the most this connection allows right now (not your internet speed)",
+                        conn.isEmpty ? nil : conn.joined(separator: " \u{00B7} "),
+                        link.isEmpty ? nil : link.joined(separator: " \u{00B7} "),
+                        who.map { "router: \($0)" },
+                        caps.isEmpty ? nil : ((who != nil ? "it supports " : "router supports ") + caps.joined(separator: " \u{00B7} ")),
+                        r != nil && who == nil ? "router model: not broadcast by this router" : nil,
+                        w.name == nil ? "macOS shows the network name and router details only to apps with Location permission (turn on Outdoor weather, or allow Location in System Settings > Privacy & Security)" : nil,
+                        w.interfaceName.map { "interface \($0)" }
+                    ] as [String?]).compactMap { $0 }.joined(separator: "\n"))
                         .font(.system(size: 9)).opacity(0.6).fixedSize(horizontal: false, vertical: true).padding(.leading, 14)
                 }
             }
         }
         .contentShape(Rectangle())
         .onTapGesture { model.showWifiDetail.toggle() }
-        .help("Click to show / hide download and upload speeds")
+        .help("Click to show / hide connection and router details")
     }
 
     private func diskCard(_ s: Snapshot) -> some View {

@@ -165,15 +165,15 @@ namespace LaptopWidget
 
     <!-- Wi-Fi: name and connection speed; click for live download / upload and details -->
     <Border x:Name='WifiCard' CornerRadius='8' Background='{DynamicResource PanelBg}' BorderBrush='{DynamicResource PanelLine}' BorderThickness='1'
-            Padding='9,5' Margin='0,0,0,5' Visibility='Collapsed' Cursor='Hand' ToolTip='Click to show / hide download and upload speeds'>
+            Padding='9,5' Margin='0,0,0,5' Visibility='Collapsed' Cursor='Hand' ToolTip='Click to show / hide connection and router details'>
       <StackPanel>
         <DockPanel>
           <Ellipse x:Name='WifiDot' Width='8' Height='8' Fill='#9FA8FF' VerticalAlignment='Center' DockPanel.Dock='Left' Margin='0,0,7,0'/>
           <TextBlock Text='WI-FI' FontSize='10' FontWeight='SemiBold' Opacity='0.75' VerticalAlignment='Center' DockPanel.Dock='Left'/>
           <TextBlock x:Name='WifiChevron' Text='&#9656;' FontSize='10' Opacity='0.55' VerticalAlignment='Center' DockPanel.Dock='Left' Margin='5,0,0,0'/>
           <TextBlock x:Name='WifiUnit' Text='Mbps' FontSize='10' Opacity='0.6' DockPanel.Dock='Right' VerticalAlignment='Bottom' Margin='3,0,0,3'/>
-          <TextBlock x:Name='WifiSpeedText' Text='--' FontSize='17' FontWeight='SemiBold' HorizontalAlignment='Right' VerticalAlignment='Center'
-                     ToolTip='Connection speed: the rate your laptop and the router agreed on, the most this connection allows right now'/>
+          <TextBlock x:Name='WifiSpeedText' Text='--' FontSize='15' FontWeight='SemiBold' HorizontalAlignment='Right' VerticalAlignment='Center'
+                     ToolTip='Download and upload: what this laptop is using right now over Wi-Fi (not a speed test)'/>
         </DockPanel>
         <DockPanel Margin='15,1,0,0'>
           <TextBlock x:Name='WifiBars' FontSize='11' FontFamily='Segoe UI Symbol' DockPanel.Dock='Right' Margin='6,0,0,0' Opacity='0.85'/>
@@ -184,11 +184,11 @@ namespace LaptopWidget
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
             <StackPanel>
               <TextBlock x:Name='WifiDownText' Text='--' FontSize='15' FontWeight='SemiBold'/>
-              <TextBlock Text='download Mbps now' FontSize='9' Opacity='0.6'/>
+              <TextBlock Text='receive Mbps, link speed' FontSize='9' Opacity='0.6'/>
             </StackPanel>
             <StackPanel Grid.Column='1'>
               <TextBlock x:Name='WifiUpText' Text='--' FontSize='15' FontWeight='SemiBold'/>
-              <TextBlock Text='upload Mbps now' FontSize='9' Opacity='0.6'/>
+              <TextBlock Text='send Mbps, link speed' FontSize='9' Opacity='0.6'/>
             </StackPanel>
           </Grid>
           <TextBlock x:Name='WifiInfo' FontSize='9.5' Opacity='0.7' TextWrapping='Wrap'/>
@@ -601,35 +601,51 @@ namespace LaptopWidget
                 T("WifiInfo").Text = w.Adapter ?? "";
                 return;
             }
+            // collapsed: live download / upload
             _ui["WifiUnit"].Visibility = Visibility.Visible;
-            double? link = w.LinkRxMbps ?? w.LinkMbps;
-            T("WifiSpeedText").Text = link.HasValue ? Calc.Mbps(link.Value) : "--";
+            T("WifiSpeedText").Text = "↓ " + (w.DownMbps.HasValue ? Calc.Mbps(w.DownMbps.Value) : "--") + "   ↑ " + (w.UpMbps.HasValue ? Calc.Mbps(w.UpMbps.Value) : "--");
+            T("WifiSpeedText").Foreground = WifiBrush;
             T("WifiNameText").Text = w.Name ?? "Wi-Fi network";
             T("WifiNameText").ToolTip = w.NameFromWindows ? "Windows' name for this network (normally the Wi-Fi name)" : "Wi-Fi network name";
             if (w.Signal.HasValue)
             {
                 int bars = Calc.SignalBars(w.Signal.Value);
                 T("WifiBars").Text = new string('▮', bars) + new string('▯', 4 - bars);
-                T("WifiBars").ToolTip = "Signal " + w.Signal.Value + "%";
+                T("WifiBars").ToolTip = "Signal " + w.Signal.Value + "%" + (w.Rssi.HasValue ? " (" + w.Rssi.Value + " dBm)" : "");
             }
             else T("WifiBars").Text = "";
-            T("WifiDownText").Text = w.DownMbps.HasValue ? "↓ " + Calc.Mbps(w.DownMbps.Value) : "--";
-            T("WifiUpText").Text = w.UpMbps.HasValue ? "↑ " + Calc.Mbps(w.UpMbps.Value) : "--";
+
+            // unfolded: the connection speed both ways, then the connection and the router
+            double? rx = w.LinkRxMbps ?? w.LinkMbps;
+            T("WifiDownText").Text = rx.HasValue ? Calc.Mbps(rx.Value) : "--";
+            T("WifiUpText").Text = w.LinkTxMbps.HasValue ? Calc.Mbps(w.LinkTxMbps.Value) : "--";
             T("WifiDownText").Foreground = WifiBrush; T("WifiUpText").Foreground = WifiBrush;
             var info = new List<string>();
-            info.Add("what this laptop is using now; not a speed test");
-            if (w.LinkRxMbps.HasValue || w.LinkTxMbps.HasValue)
-                info.Add("connection allows: receive " + (w.LinkRxMbps.HasValue ? Calc.Mbps(w.LinkRxMbps.Value) : "?") +
-                         " · send " + (w.LinkTxMbps.HasValue ? Calc.Mbps(w.LinkTxMbps.Value) : "?") + " Mbps");
-            else if (w.LinkMbps.HasValue) info.Add("connection speed " + Calc.Mbps(w.LinkMbps.Value) + " Mbps");
-            var parts = new List<string>();
-            if (w.Signal.HasValue) parts.Add("signal " + w.Signal.Value + "%");
-            if (w.Generation != null) parts.Add(w.Generation);
-            if (w.Channel.HasValue) parts.Add("channel " + w.Channel.Value);
-            if (parts.Count > 0) info.Add(string.Join(" · ", parts));
+            info.Add("link speed = the most this connection allows right now (not your internet speed)");
+            var conn = new List<string>();
+            if (w.Signal.HasValue) conn.Add("signal " + w.Signal.Value + "%" + (w.Rssi.HasValue ? " (" + w.Rssi.Value + " dBm)" : ""));
+            if (w.Band != null) conn.Add(w.Band);
+            if (w.Channel.HasValue) conn.Add("channel " + w.Channel.Value);
+            if (w.Router != null && w.Router.WidthMHz.HasValue) conn.Add(w.Router.WidthMHz.Value + " MHz wide");
+            if (conn.Count > 0) info.Add(string.Join(" · ", conn));
+            var link = new List<string>();
+            if (w.Generation != null) link.Add("connected with " + w.Generation);
+            if (w.Security != null) link.Add(w.Security);
+            if (link.Count > 0) info.Add(string.Join(" · ", link));
+            if (w.Router != null)
+            {
+                var r = w.Router; var rp = new List<string>();
+                string who = r.Maker != null && r.Model != null && r.Model.IndexOf(r.Maker, StringComparison.OrdinalIgnoreCase) < 0 ? r.Maker + " " + r.Model : (r.Model ?? r.Maker);
+                if (r.Generation != null) rp.Add(r.Generation);
+                if (r.Streams.HasValue) rp.Add(r.Streams.Value + (r.Streams.Value == 1 ? " antenna stream" : " antenna streams"));
+                if (r.MaxWidthMHz.HasValue) rp.Add("up to " + r.MaxWidthMHz.Value + " MHz");
+                if (who != null) info.Add("router: " + who);
+                if (rp.Count > 0) info.Add((who != null ? "it supports " : "router supports ") + string.Join(" · ", rp));
+                if (who == null) info.Add("router model: not broadcast by this router");
+            }
             if (w.DetailsBlocked)
-                info.Add("Windows hides the signal, send speed and Wi-Fi details unless Location is on for desktop apps (Settings > Privacy & security > Location)");
-            if (w.Adapter != null) info.Add(w.Adapter);
+                info.Add("Windows hides the signal, send speed, band and router details unless Location is on for desktop apps (Settings > Privacy & security > Location)");
+            if (w.Adapter != null) info.Add("adapter: " + w.Adapter);
             T("WifiInfo").Text = string.Join("\n", info);
         }
 

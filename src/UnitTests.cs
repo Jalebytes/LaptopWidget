@@ -42,6 +42,35 @@ namespace LaptopWidget
                 check(Calc.SignalBars(0) == 0 && Calc.SignalBars(20) == 1 && Calc.SignalBars(50) == 2 && Calc.SignalBars(70) == 3 && Calc.SignalBars(95) == 4,
                       "signal bars 0-4");
 
+                // ---- router beacon (information elements)
+                Func<int, byte[], byte[]> el = (id, data) => { var x = new byte[data.Length + 2]; x[0] = (byte)id; x[1] = (byte)data.Length; Array.Copy(data, 0, x, 2, data.Length); return x; };
+                Func<int, string, byte[]> wpsAttr = (type, value) => { var t = System.Text.Encoding.ASCII.GetBytes(value); var x = new byte[4 + t.Length];
+                    x[0] = (byte)(type >> 8); x[1] = (byte)type; x[2] = (byte)(t.Length >> 8); x[3] = (byte)t.Length; Array.Copy(t, 0, x, 4, t.Length); return x; };
+                var wpsBody = new List<byte> { 0x00, 0x50, 0xF2, 0x04 };
+                wpsBody.AddRange(wpsAttr(0x1021, "TP-Link")); wpsBody.AddRange(wpsAttr(0x1023, "Archer")); wpsBody.AddRange(wpsAttr(0x1024, "AX20"));
+                var ht = new byte[26]; ht[0] = 0x02; ht[3] = 0xFF; ht[4] = 0xFF;                                    // 40 MHz capable, 2 streams
+                var vht = new byte[12]; vht[0] = 0x00; vht[4] = 0xFA; vht[5] = 0xFF;                              // 80 MHz, MCS map: 2 streams
+                var vhtOp = new byte[] { 1, 42, 0 };                                                               // 80 MHz in use
+                var beacon = new List<byte>();
+                beacon.AddRange(el(0, System.Text.Encoding.ASCII.GetBytes("HomeNet")));
+                beacon.AddRange(el(45, ht)); beacon.AddRange(el(191, vht)); beacon.AddRange(el(192, vhtOp));
+                beacon.AddRange(el(255, new byte[] { 35, 0, 0, 0 }));                                               // HE capabilities: Wi-Fi 6
+                beacon.AddRange(el(221, wpsBody.ToArray()));
+                var ri = Calc.ParseBeacon(beacon.ToArray());
+                check(ri.Generation == "Wi-Fi 6", "router generation from HE capabilities: Wi-Fi 6");
+                check(ri.Streams == 2, "antenna streams from the MCS maps: 2");
+                check(ri.MaxWidthMHz == 80 && ri.WidthMHz == 80, "channel width supported / in use: 80 MHz");
+                check(ri.Maker == "TP-Link" && ri.Model == "Archer AX20", "maker and model from the WPS data");
+                var plain = Calc.ParseBeacon(el(45, ht));
+                check(plain.Generation == "Wi-Fi 4" && plain.Maker == null && plain.Model == null, "no WPS data: generation only, no made-up model");
+                var bad = new byte[] { 221, 200, 0x00, 0x50 };
+                check(Calc.ParseBeacon(bad).Model == null && Calc.ParseBeacon(null).Generation == null, "truncated or missing beacon: no crash, nothing invented");
+                var evil = new List<byte> { 0x00, 0x50, 0xF2, 0x04 }; evil.AddRange(wpsAttr(0x1023, "Model\n<script>" + new string('x', 80)));
+                var em = Calc.ParseBeacon(el(221, evil.ToArray())).Model;
+                check(em != null && em.Length <= 40 && em.IndexOf('\n') < 0, "router text is cleaned: printable characters only, 40 at most");
+                check(Calc.SecurityName(7, true) == "WPA2-Personal" && Calc.SecurityName(9, true) == "WPA3-Personal" && Calc.SecurityName(1, false) == "Open (no password)", "security names");
+                check(Calc.Band(2437000) == "2.4 GHz" && Calc.Band(5180000) == "5 GHz" && Calc.Band(5955000) == "6 GHz" && Calc.Band(0) == null, "band from frequency");
+
                 // ---- which disk is measured
                 check(Calc.PickDiskInstance(new[] { "0 C:", "1 D: E:", "_Total" }, "C:") == "0 C:", "system disk picked by its drive letter");
                 check(Calc.PickDiskInstance(new[] { "0 D:", "1 C: E:", "_Total" }, "c:") == "1 C: E:", "drive letter matched on a disk with several volumes, any case");

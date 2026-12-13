@@ -50,7 +50,12 @@ jobs:
         run: |
           $dir = Join-Path $env:RUNNER_TEMP 'ui'
           New-Item -ItemType Directory -Force $dir | Out-Null
-          Start-Process .\app\LaptopWidget.exe -ArgumentList "--no-elevate --demo --test `"$dir`" 20" -Wait
+          $p = Start-Process .\app\LaptopWidget.exe -ArgumentList "--no-elevate --demo --test `"$dir`" 20" -PassThru
+          if (-not $p.WaitForExit(120000)) {
+            Stop-Process -Id $p.Id -Force
+            Get-Content (Join-Path $dir 'geometry.txt') -ErrorAction SilentlyContinue
+            throw "the widget test did not finish within 2 minutes (last completed step above)"
+          }
           if (-not (Test-Path (Join-Path $dir 'state.txt'))) { throw "the widget did not write its test output" }
           Get-Content (Join-Path $dir 'geometry.txt')
           $geo = Get-Content -Raw (Join-Path $dir 'geometry.txt')

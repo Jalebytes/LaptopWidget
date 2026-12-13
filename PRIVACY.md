@@ -47,10 +47,13 @@ On Windows the logs folder is inside Program Files, which **every account on the
 
 ## Wi-Fi
 
-The Wi-Fi card reads the connection from the operating system: network name, connection speed, signal, Wi-Fi generation,
-channel, and how much the laptop is downloading and uploading right now (from the adapter's byte counters). It sends
-and downloads **nothing** to measure this; it isn't a speed test. The network name is shown in the widget only, never
-logged. Windows 11 (24H2 and later) and macOS (14 and later) give apps the network name and some details only when
+The Wi-Fi card reads the connection from the operating system: network name, connection speed, signal, band, channel,
+Wi-Fi generation, security type, and how much the laptop is downloading and uploading right now (from the adapter's
+byte counters). The router details (the Wi-Fi generation it supports, antenna streams, channel width, and its maker and
+model if it includes them) come from the router's own beacon, the announcement every router broadcasts several times a
+second, which the operating system has already received. The widget sends and downloads **nothing** to get any of this;
+it isn't a speed test and it doesn't contact the router. The network name and router maker/model are shown in the widget
+only and never logged; the router's radio address (BSSID) is used only to find its beacon and is never shown or logged. Windows 11 (24H2 and later) and macOS (14 and later) give apps the network name and some details only when
 Location is allowed; on Windows the widget then falls back to Windows' own name for the network.
 
 ## Network connections (outdoor weather only)

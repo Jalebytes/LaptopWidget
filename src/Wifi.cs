@@ -2,7 +2,9 @@
 // Read-only and local: nothing is sent or downloaded to measure it.
 //   - live download / upload: the Wi-Fi adapter's byte counters (what the laptop is actually using, every second)
 //   - link speed: the rate the connection was negotiated at (the most it allows right now)
-//   - name, signal, receive / send link rates, Wi-Fi generation, channel: Windows' WLAN service. Since Windows 11 24H2
+//   - name, signal, receive / send link rates, Wi-Fi generation, channel, security: Windows' WLAN service
+//   - band, signal in dBm and what the router says about itself (supported Wi-Fi generation, antenna streams, channel
+//     width, and its maker / model if it includes them): the router's own beacon, which Windows has already received. Since Windows 11 24H2
 //     Windows only gives these to apps when Location is allowed for desktop apps; without it the name falls back to
 //     Windows' own name for the network (normally the same as the Wi-Fi name) and the rest is left out.
 using System;
@@ -25,6 +27,10 @@ namespace LaptopWidget
         public int? Signal;              // 0-100 %
         public string Generation;        // "Wi-Fi 6" etc.
         public int? Channel;
+        public string Band;              // "2.4 GHz" / "5 GHz" / "6 GHz"
+        public int? Rssi;                // dBm
+        public string Security;          // "WPA2-Personal" etc.
+        public Calc.RouterInfo Router;   // from the router's beacon
         public double? DownMbps, UpMbps; // live use, this second
     }
 
@@ -76,6 +82,7 @@ namespace LaptopWidget
             }
             w.LinkRxMbps = _detail.LinkRxMbps; w.LinkTxMbps = _detail.LinkTxMbps; w.Signal = _detail.Signal;
             w.Generation = _detail.Generation; w.Channel = _detail.Channel; w.DetailsBlocked = _detail.DetailsBlocked;
+            w.Band = _detail.Band; w.Rssi = _detail.Rssi; w.Security = _detail.Security; w.Router = _detail.Router;
             w.Name = _detail.Name;
             if (string.IsNullOrEmpty(w.Name))
             {
@@ -109,6 +116,7 @@ namespace LaptopWidget
         [DllImport("wlanapi.dll")] static extern uint WlanCloseHandle(IntPtr handle, IntPtr reserved);
         [DllImport("wlanapi.dll")] static extern uint WlanQueryInterface(IntPtr handle, ref Guid iface, int opCode, IntPtr reserved, out int size, out IntPtr data, out int valueType);
         [DllImport("wlanapi.dll")] static extern void WlanFreeMemory(IntPtr p);
+        [DllImport("wlanapi.dll")] static extern uint WlanGetNetworkBssList(IntPtr handle, ref Guid iface, IntPtr ssid, int bssType, bool securityEnabled, IntPtr reserved, out IntPtr list);
         const int OpCurrentConnection = 7, OpChannelNumber = 8;
 
         /// null if the WLAN service isn't available or refuses (then DetailsBlocked is reported by the caller)
@@ -124,6 +132,7 @@ namespace LaptopWidget
                 int size, vt; IntPtr data;
                 if (WlanQueryInterface(h, ref guid, OpCurrentConnection, IntPtr.Zero, out size, out data, out vt) != 0 || data == IntPtr.Zero) return null;
                 var w = new WifiInfo();
+                var bssid = new byte[6];
                 try
                 {
                     // WLAN_CONNECTION_ATTRIBUTES: state(4) mode(4) profile name(512) then WLAN_ASSOCIATION_ATTRIBUTES:
@@ -139,8 +148,12 @@ namespace LaptopWidget
                     int rx = Marshal.ReadInt32(data, 580), tx = Marshal.ReadInt32(data, 584);
                     if (rx > 0) w.LinkRxMbps = rx / 1000.0;
                     if (tx > 0) w.LinkTxMbps = tx / 1000.0;
+                    // WLAN_SECURITY_ATTRIBUTES: security enabled(4) 802.1X(4) auth algorithm(4) cipher(4)
+                    w.Security = Calc.SecurityName(Marshal.ReadInt32(data, 596), Marshal.ReadInt32(data, 588) != 0);
+                    Marshal.Copy(data + 560, bssid, 0, 6);   // the router's radio address: used only to find its beacon below
                 }
                 finally { WlanFreeMemory(data); }
+                ReadBeacon(h, guid, bssid, w);
                 if (WlanQueryInterface(h, ref guid, OpChannelNumber, IntPtr.Zero, out size, out data, out vt) == 0 && data != IntPtr.Zero)
                 {
                     try { w.Channel = Marshal.ReadInt32(data); } finally { WlanFreeMemory(data); }
@@ -149,6 +162,39 @@ namespace LaptopWidget
             }
             catch { return null; }
             finally { if (h != IntPtr.Zero) WlanCloseHandle(h, IntPtr.Zero); }
+        }
+
+        /// the connected router's entry in Windows' list of nearby networks: band, signal (dBm) and its beacon
+        static void ReadBeacon(IntPtr h, Guid guid, byte[] bssid, WifiInfo w)
+        {
+            IntPtr list;
+            if (WlanGetNetworkBssList(h, ref guid, IntPtr.Zero, 3 /* any */, false, IntPtr.Zero, out list) != 0 || list == IntPtr.Zero) return;
+            try
+            {
+                // WLAN_BSS_LIST: total size(4), count(4), then WLAN_BSS_ENTRY (360 bytes each): SSID(36) PHY id(4)
+                // BSSID(6+2) BSS type(4) PHY type(4) RSSI(4) link quality(4) in-domain(1+1) beacon period(2) timestamps(8+8)
+                // capability(2+2) centre frequency kHz(4) rate set(4+252) IE offset(4) IE size(4)
+                int total = Marshal.ReadInt32(list, 0), count = Marshal.ReadInt32(list, 4);
+                for (int i = 0; i < count && i < 512; i++)
+                {
+                    int e = 8 + i * 360;
+                    if (e + 360 > total) break;
+                    var b = new byte[6]; Marshal.Copy(list + e + 40, b, 0, 6);
+                    bool same = true; for (int k = 0; k < 6; k++) if (b[k] != bssid[k]) same = false;
+                    if (!same) continue;
+                    w.Rssi = Marshal.ReadInt32(list, e + 56);
+                    w.Band = Calc.Band((uint)Marshal.ReadInt32(list, e + 92));
+                    int ieOffset = Marshal.ReadInt32(list, e + 352), ieSize = Marshal.ReadInt32(list, e + 356);
+                    if (ieSize > 0 && ieSize < 8192 && e + ieOffset + ieSize <= total)
+                    {
+                        var ie = new byte[ieSize]; Marshal.Copy(list + e + ieOffset, ie, 0, ieSize);
+                        w.Router = Calc.ParseBeacon(ie);
+                    }
+                    break;
+                }
+            }
+            catch { }
+            finally { WlanFreeMemory(list); }
         }
     }
 }
