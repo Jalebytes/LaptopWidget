@@ -66,12 +66,11 @@ sensor service, SMC key reads on Intel) and needs no administrator rights.
 
 ### Installer safeguards
 
-- PawnIO is **not bundled**. When you choose to install it, `LaptopWidget-Setup.exe` downloads PawnIO's official
-  installer (release 2.2.0) over HTTPS from `github.com/namazso/PawnIO.Setup`, with a 60-second timeout and a size
-  limit, into the admin-only install folder (not the user's temp folder). It is held open read-only and runs only if
-  it matches the pinned SHA-256 (`1F519A22…3032`, the digest GitHub publishes for that release asset) and carries
-  its author's signature; it is deleted afterwards. A failed download or a mismatch is reported and nothing is run.
-  CI checks the real download, an unreachable address and a wrong file on every build.
+- The PawnIO installer bundled into `LaptopWidget-Setup.exe` is downloaded by `build.ps1` from PawnIO's official
+  GitHub release (2.2.0) and must match its pinned SHA-256 (`1F519A22…3032`, the digest GitHub publishes for that
+  release asset).
+- At install time it is extracted into the admin-only install folder (not the user's temp folder), held open
+  read-only, re-checked against that SHA-256 and the author's signature, and only then run.
 - LibreHardwareMonitor's DLLs are downloaded from its official 0.9.6 release and each one is checked against
   `lib/lhm.sha256`; CI repeats this check.
 - Laptop Widget's own executables are built without debug symbols, so they contain no build paths. (The third-party
@@ -83,6 +82,8 @@ sensor service, SMC key reads on Intel) and needs no administrator rights.
 - On Windows the elevated widget process also performs the weather requests and parses their JSON. Switch weather off
   to remove all network activity from the elevated process. Moving weather into a non-elevated helper is planned.
 - Logs in Program Files are readable by all local accounts.
+- The redistribution terms of PawnIO's installer package are not stated in its repository; bundling it in published
+  installers waits for confirmation from its author.
 - LibreHardwareMonitor and PawnIO are third-party; their security is outside this project's control.
 
 ### What the app never does

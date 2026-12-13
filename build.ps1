@@ -1,7 +1,7 @@
 # Builds the Windows app and its installer with the C# compiler that ships with Windows (.NET Framework 4.8).
 # No SDK or Visual Studio needed.
 #   app\LaptopWidget.exe             the widget (runs from here too, for development)
-#   dist\LaptopWidget-Setup.exe      one-file installer for the app (it downloads PawnIO's official installer when run)
+#   dist\LaptopWidget-Setup.exe      one-file installer: the app + the official PawnIO driver installer
 #   .\build.ps1 -NoInstaller         build only the app
 #
 # Third-party files are not stored in the public repository. When they are missing, this script downloads them
@@ -18,8 +18,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 # LibreHardwareMonitor 0.9.6 (.NET Framework build), MPL-2.0: the release zip's SHA-256 is the one GitHub publishes for it
 $lhmUrl  = 'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip'
 $lhmZipSha = '086D9F1B5A99E643EDC2CFAAAC16051685B551E4C5AC0B32A57C58C0E529C001'
-# PawnIO 2.2.0 installer, signed by its author (namazso). NOT bundled: the Laptop Widget installer downloads it at install
-# time from this address and refuses to run it unless it matches this SHA-256 and the author's signature.
+# PawnIO 2.2.0 installer, signed by its author (namazso)
 $pawnUrl = 'https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe'
 $pawnSha = '1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032'
 
@@ -92,10 +91,12 @@ Copy-Item (Join-Path $root 'src\LaptopWidget.exe.config') $out -Force
 if ($NoInstaller) { return }
 
 # ---- installer ----
+$pawn = Join-Path $root 'lib\pawnio\PawnIO_setup.exe'
+Get-Pinned $pawnUrl $pawn $pawnSha
 $build = Join-Path $root 'build'; New-Item -ItemType Directory -Force $build | Out-Null
-# where the installer downloads PawnIO from, and the SHA-256 it must match before it runs with admin rights
+# the installer checks the extracted PawnIO installer against this hash before running it with admin rights
 $buildInfo = Join-Path $build 'BuildInfo.cs'
-Set-Content -Encoding UTF8 $buildInfo "namespace LaptopWidget.Setup { static class BuildInfo { public const string PawnIoUrl = `"$pawnUrl`"; public const string PawnIoSha256 = `"$pawnSha`"; } }"
+Set-Content -Encoding UTF8 $buildInfo "namespace LaptopWidget.Setup { static class BuildInfo { public const string PawnIoSha256 = `"$pawnSha`"; } }"
 
 $payload = Join-Path $build 'payload.zip'
 if (Test-Path $payload) { Remove-Item $payload -Force }
@@ -114,7 +115,7 @@ $srefs = @("$fw\WPF\PresentationFramework.dll", "$fw\WPF\PresentationCore.dll", 
            "$fw\System.IO.Compression.dll", "$fw\System.IO.Compression.FileSystem.dll") | ForEach-Object { "/reference:`"$_`"" }
 & "$fw\csc.exe" /nologo /target:winexe /optimize+ /debug- /platform:anycpu /codepage:65001 `
     "/out:$setup" "/win32manifest:$(Join-Path $root 'installer\setup.manifest')" "/win32icon:$ico" `
-    "/resource:$payload,payload.zip" `
+    "/resource:$payload,payload.zip" "/resource:$pawn,PawnIO_setup.exe" `
     $srefs "`"$(Join-Path $root 'installer\Setup.cs')`"" "`"$(Join-Path $root 'src\Tasks.cs')`"" "`"$(Join-Path $root 'src\Settings.cs')`"" `
     "`"$(Join-Path $root 'src\AppInfo.cs')`"" "`"$buildInfo`""
 if ($LASTEXITCODE -ne 0) { throw "installer build failed" }

@@ -96,8 +96,9 @@ Please help fill this table with a [hardware compatibility report](../../issues/
 
 - The **Windows installer is not code-signed**, and the **macOS app is not notarised** (it is ad-hoc signed only).
   No signing certificate or Apple Developer ID exists for this project yet.
-- Because of that, **no prebuilt installers are published on this repository for this beta**. Testers build the app
-  from source with the scripts below, which takes a few minutes and needs no extra tools on Windows.
+- Because of that, and because the redistribution terms of the bundled PawnIO driver installer still need to be
+  confirmed with its author, **no prebuilt installers are published on this repository for this beta**. Testers
+  build the app from source with the scripts below, which takes a few minutes and needs no extra tools on Windows.
   A build you make yourself is not downloaded from the internet, so it doesn't trigger the "unknown publisher"
   warnings meant for downloaded files.
 - Never turn off antivirus, SmartScreen or Gatekeeper to run Laptop Widget. If your security software objects to
@@ -114,16 +115,13 @@ Requirements: Windows 10 or 11, 64-bit, with .NET Framework 4.8 (built in to cur
    ```
    PowerShell doesn't run downloaded scripts by default; `-ExecutionPolicy Bypass` lets this one run, for this one
    command only (it changes no setting). Please read `build.ps1` first: it is short, and running a script is a
-   decision only you should make. The script downloads LibreHardwareMonitor 0.9.6 from its
-   official GitHub release and stops unless each file matches its pinned SHA-256. It produces
-   `dist\LaptopWidget-Setup.exe` and prints its SHA-256.
+   decision only you should make. The script downloads LibreHardwareMonitor 0.9.6 and
+   the PawnIO 2.2.0 installer from their official GitHub releases and stops unless each file matches its pinned
+   SHA-256. It produces `dist\LaptopWidget-Setup.exe` and prints its SHA-256.
 3. Run `dist\LaptopWidget-Setup.exe`. Windows asks once for administrator permission, because the installer:
    - copies the app to `C:\Program Files\Laptop Widget`;
-   - optionally installs the **PawnIO** driver, which is what lets the app read CPU, battery and SSD temperatures.
-     Laptop Widget doesn't include PawnIO: the installer downloads PawnIO's official, signed installer (3.4 MB) from
-     its GitHub release, runs it only if it matches the expected SHA-256 and signature, and deletes it afterwards.
-     This needs an internet connection; offline, the rest installs normally and you can add PawnIO later from
-     [pawnio.eu](https://pawnio.eu) or by running the installer again;
+   - optionally installs the **PawnIO** driver (signed by its author), which is what lets the app read CPU,
+     battery and SSD temperatures;
    - creates a scheduled task so the widget can start with administrator rights without asking at every login,
      plus an optional "open at login" task;
    - adds Start-menu (and optionally desktop) shortcuts and an entry in **Settings → Apps**.
@@ -225,7 +223,6 @@ optional outdoor weather. Full details: [PRIVACY.md](PRIVACY.md).
     geocoder, so Apple receives those coordinates) or from **ipwho.is**; weather from **Open-Meteo** (coordinates
     rounded to about 1 km).
   - All requests use HTTPS and identify themselves only as `LaptopWidget/1.0`.
-- **The Windows installer** connects once, to GitHub, to download the PawnIO driver, and only if you tick that option.
 - **Switching weather off** (installer option, right-click menu, tray or menu-bar menu, or the macOS welcome box)
   stops all of these requests; the app then makes no network connections.
 - **Before sharing a log**, open it and check it: it shows which apps you were using and when. Sharing logs is

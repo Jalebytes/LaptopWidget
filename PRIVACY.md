@@ -9,8 +9,7 @@ please report it (privately if it's a security problem, see [SECURITY.md](SECURI
 - **No telemetry, no analytics, no crash reporting, no accounts.** Nothing is sent to the developer, ever. There is no
   developer server.
 - **The only network traffic is the optional outdoor weather** in the header. Switch weather off and the app makes no
-  network connections at all. (The Windows installer also downloads the PawnIO driver from GitHub if you choose to
-  install it; see below.)
+  network connections at all.
 - Everything else (sensor readings, logs, settings) stays on your computer.
 
 ## What stays on your computer
@@ -79,13 +78,6 @@ Weather can be switched off in the Windows installer, the widget's right-click m
 internet)"), the Windows tray menu, the macOS menu-bar menu, and the macOS welcome box. When off, the weather service
 stops completely: no location lookups, no weather requests, nothing shown. On macOS the weather service stays off on
 the very first launch until you've answered the welcome box.
-
-## The Windows installer
-
-If you leave "Install the PawnIO driver" ticked, the installer downloads PawnIO's official installer from GitHub
-(`github.com`, which redirects to GitHub's file server). GitHub receives your IP address and the header
-`User-Agent: LaptopWidget-Setup/<version>`. Nothing else is sent. Untick the option (or install PawnIO yourself) and the
-installer makes no network connections.
 
 ## Operating-system permissions
 
